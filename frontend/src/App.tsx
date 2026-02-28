@@ -3,6 +3,8 @@ import { Routes, Route } from 'react-router-dom';
 import Top from './pages/Top/Top';
 import Card from './pages/Card/Card';
 import Update from './pages/Update/Update';
+import Terms from './pages/Terms/Terms';
+import Privacy from './pages/Privacy/Privacy';
 
 function App() {
   return (
@@ -16,6 +18,12 @@ function App() {
 
       {/* 更新画面ページ：/cards/{user_name}/update */}
       <Route path="/cards/:user_name/update" element={<Update />} />
+
+      {/* 利用規約ページ：/terms */}
+      <Route path="/terms" element={<Terms />} />
+
+      {/* プライバシーポリシーページ：/privacy */}
+      <Route path="/privacy" element={<Privacy />} />
     </Routes>
   );
 }

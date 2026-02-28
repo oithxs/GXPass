@@ -1,0 +1,30 @@
+.privacy-page-wrapper {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.privacy-container {
+    flex-grow: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    color: #ffffff;
+}
+
+.privacy-title {
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 10px;
+}
+
+.privacy-content {
+    font-size: 1.1rem;
+    line-height: 1.8;
+    opacity: 0.9;
+}
+
+.privacy-content p {
+    margin-bottom: 1em;
+}

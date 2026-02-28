@@ -40,6 +40,14 @@ const Top: React.FC = () => {
           </button>
         </div>
       </main>
+
+      <footer className="top-footer">
+        <div className="footer-links">
+          <a href="/terms" className="footer-link">利用規約</a>
+          <a href="/privacy" className="footer-link">プライバシーポリシー</a>
+        </div>
+        <p className="footer-license">Licensed under AGPLv3</p>
+      </footer>
     </div>
   );
 };
