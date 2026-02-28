@@ -60,6 +60,24 @@
   transform: scale(1.05);
 }
 
+.agreement-text {
+  margin-top: 15px;
+  font-size: 0.85rem;
+  color: #ffffff;
+  opacity: 0.8;
+}
+
+.agreement-link {
+  color: #ffffff;
+  text-decoration: underline;
+  opacity: 0.9;
+  transition: opacity 0.2s;
+}
+
+.agreement-link:hover {
+  opacity: 1;
+}
+
 /* スマホ用改行の初期設定 */
 .mobile-only {
   display: none;

@@ -38,6 +38,12 @@ const Top: React.FC = () => {
           <button className="start-button" onClick={handleGitHubLogin}>
             GitHubで始める
           </button>
+
+          <p className="agreement-text">
+            サービスの利用を続けることにより、
+            <a href="/terms" className="agreement-link">利用規約</a>と
+            <a href="/privacy" className="agreement-link">プライバシーポリシー</a>に同意したものとみなします。
+          </p>
         </div>
       </main>
 
