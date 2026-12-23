@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import './Header.css';
 
 export const Header: React.FC = () => {
@@ -10,10 +11,10 @@ export const Header: React.FC = () => {
   return (
     <header className="header fixed-header">
       <div className="header-container">
-        <div className="header-logo">
-          <img src="/icon.png" alt="GXPass icon" className="logo-icon" />
+        <Link to="/" className="header-logo" aria-label="GXPass トップページへ">
+          <img src="/icon.png" alt="" className="logo-icon" />
           <span className="logo-placeholder">GXPass</span>
-        </div>
+        </Link>
         <div className="header-nav">
           {/* ★ onClick を追加して関数を呼び出す */}
           <button

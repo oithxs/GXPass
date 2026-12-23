@@ -54,6 +54,15 @@
   gap: 8px; /* アイコンと文字の間隔 */
   font-size: 1.5rem; /* 文字サイズ調整 */
   font-weight: bold; /* 太字 */
+  color: inherit; /* リンクの青色にしない */
+  text-decoration: none; /* 下線を出さない */
+}
+
+/* キーボード操作のときだけフォーカス枠を出す */
+.header-logo:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .logo-icon {
