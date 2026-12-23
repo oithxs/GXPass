@@ -12,6 +12,10 @@ const toDisplayUrl = (url: string): string =>
     .replace(/^www\./, '')
     .replace(/\/+$/, '');
 
+// 空文字や空白だけの文字列は「データなし」（null）として扱う
+// （空のまま渡すと、名刺に中身のない枠が出て、設定でもチェックできてしまう）
+const textOrNull = (value: string | null | undefined): string | null => value?.trim() || null;
+
 // API のレスポンス（CardResponse）を、名刺に載せる形（BusinessCardData）に変換する
 export const toBusinessCardData = (
   res: CardResponse,
@@ -22,9 +26,10 @@ export const toBusinessCardData = (
 
   // 文字数の多い順に並べて、上位だけを名前で取り出す
   const languages = [...(card?.languages ?? [])]
+    .filter((lang) => lang.name.trim() !== '')
     .sort((a, b) => b.char_count - a.char_count)
     .slice(0, MAX_LANGUAGES)
-    .map((lang) => lang.name);
+    .map((lang) => lang.name.trim());
 
   // Webサイト → SNS の順に並べ、空のものと重複を除く
   const links = [user.website, ...user.social_accounts.map((s) => s.url)]
@@ -41,12 +46,12 @@ export const toBusinessCardData = (
     // バックエンドの QR（HandleGetQR）と同じ形の URL にする
     cardUrl: `${origin}/cards/${user.user_name}/`,
     qr,
-    title: card?.alias_title ?? null,
+    title: textOrNull(card?.alias_title),
     level: card?.technical_level ?? null,
     languages,
     links,
-    company: user.company,
-    location: user.location,
+    company: textOrNull(user.company),
+    location: textOrNull(user.location),
   };
 };
 
