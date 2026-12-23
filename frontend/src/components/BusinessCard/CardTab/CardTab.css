@@ -199,11 +199,11 @@
 }
 
 /*
-  高さの低いスマホ（Safari のアドレスバーを除いた高さが 760px 未満。多くの iPhone が当てはまる）
+  高さの低いスマホ（Safari のアドレスバーを除いた高さが 840px 以下。多くの iPhone が当てはまる）
   設定の欄だけをスクロールさせると、欄がほとんど見えなくなる。
   そこで、タブ全体をスクロールさせ、保存ボタンだけを下に貼り付けておく。
 */
-@media (max-width: 600px) and (max-height: 760px) {
+@media (max-width: 600px) and (max-height: 840px) {
   .card-tab {
     overflow-y: auto;
   }
@@ -227,5 +227,32 @@
 @media (max-width: 374px) {
   .card-tab-frame {
     --card-scale: 0.9;
+  }
+}
+
+/*
+  高さの低いスマホでは、プレビューを小さくして上に貼り付けておく。
+  設定の欄をスクロールしても、チェックを切り替えた結果がいつも見えるようにするため。
+  （幅 374px 以下の倍率より後に書いて、こちらを優先させる）
+*/
+@media (max-width: 600px) and (max-height: 840px) {
+  .card-tab-preview {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0b2f63;
+    box-shadow: 0 6px 12px rgba(11, 47, 99, 0.9);
+  }
+
+  .card-tab-frame {
+    --card-scale: 0.7;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  }
+
+  /* 小さいプレビューでは大きさの説明を省く（PC とふつうのスマホでは出す） */
+  .card-tab-caption {
+    display: none;
   }
 }

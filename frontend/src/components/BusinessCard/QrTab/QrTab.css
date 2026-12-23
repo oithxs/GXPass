@@ -145,9 +145,14 @@
     padding: 16px;
   }
 
+  /*
+    画面の高さに合わせて QR を縮め、ID と URL もスクロールせずに見えるようにする。
+    350px は、QR 以外（タブの見出し・ID・URL・ボタン・余白）の高さ。
+    120px より小さいと読み取りにくくなるので、それより低い画面ではスクロールに任せる。
+  */
   .qr-tab-code {
-    width: 231px;
-    height: 231px;
+    width: clamp(120px, 100dvh - 350px, 231px);
+    height: clamp(120px, 100dvh - 350px, 231px);
     padding: 18px;
   }
 
