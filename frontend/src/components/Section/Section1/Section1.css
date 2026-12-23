@@ -92,11 +92,27 @@ body {
   font-weight: bold;
   text-align: center;
 }
-/* 「名刺・QR」ボタン：名前の枠の右下に置く */
+/*
+  PC 幅では、名前を 1 行目いっぱいに置き、その下に ID（左）と「名刺・QR」ボタン（右）を並べる。
+  ボタンを重ねて置くと、長い名前がボタンに隠れてしまうため。
+*/
+@media screen and (min-width: 769px) {
+  .name-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: end;
+  }
+  .name-box .label-text,
+  .name-box .name-row {
+    grid-column: 1 / -1;
+  }
+  .name-box .name,
+  .name-box .id-text {
+    overflow-wrap: anywhere;
+  }
+}
 .card-btn {
-  position: absolute;
-  right: 20px;
-  bottom: 10px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
