@@ -17,7 +17,7 @@ const QrTab = ({ userName, cardUrl, qr }: QrTabProps) => {
   const handleSaveQr = () => {
     if (qr.status !== 'ready') return;
     downloadDataUrl(qr.imageUrl, `gxpass-${userName}-qr.png`);
-    setMessage('QR画像を保存しました');
+    setMessage('QR画像のダウンロードを開始しました');
   };
 
   const handleCopyUrl = async () => {

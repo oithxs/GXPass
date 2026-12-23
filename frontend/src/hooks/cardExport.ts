@@ -20,7 +20,7 @@ const PNG_PIXEL_RATIO = 1075 / 344;
 // 2 つ目のダウンロードを少し遅らせる（続けて始めると、ブラウザに止められることがあるため）
 const SECOND_DOWNLOAD_DELAY_MS = 400;
 
-// 「保存しました」を出しておく時間
+// 「ダウンロードを開始しました」を出しておく時間
 const DONE_MESSAGE_MS = 5000;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -80,7 +80,7 @@ export const useCardExport = (userName: string): UseCardExportResult => {
     }
   }, [userName]);
 
-  // 「保存しました」は、しばらくしたら消す（設定を変えた後まで残らないように）
+  // 「ダウンロードを開始しました」は、しばらくしたら消す（設定を変えた後まで残らないように）
   useEffect(() => {
     if (status !== 'done') return;
     const timer = setTimeout(() => setStatus('idle'), DONE_MESSAGE_MS);

@@ -25,7 +25,7 @@ const FACE_OPTIONS = [
 // 保存ボタンの下に出すメッセージ
 const statusMessage = (status: ExportStatus, qrReady: boolean): string => {
   if (status === 'exporting') return '画像を作っています…';
-  if (status === 'done') return '表面と裏面の2枚を保存しました';
+  if (status === 'done') return '表面と裏面の2枚のダウンロードを開始しました';
   if (status === 'error') return '保存できませんでした。もう一度お試しください';
   // QR が入っていない名刺を保存しないよう、QR が用意できるまでは保存させない
   if (!qrReady) return 'QRコードの用意ができると保存できます';
