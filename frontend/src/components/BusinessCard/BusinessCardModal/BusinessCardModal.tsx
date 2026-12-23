@@ -24,7 +24,10 @@ const TAB_OPTIONS = [
 const BusinessCardModal = ({ cardResponse, onClose }: BusinessCardModalProps) => {
   const [tab, setTab] = useState<BusinessCardTab>('card');
   const cardSettings = useCardSettings();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  // 背景で押し始めたか（ダイアログの中から外へドラッグしたときに閉じないようにする）
+  const pressedOnBackdropRef = useRef(false);
 
   const userName = cardResponse.user_info.user_name;
   const { qrData, error: qrError } = useQr(userName);
@@ -44,34 +47,53 @@ const BusinessCardModal = ({ cardResponse, onClose }: BusinessCardModalProps) =>
   const availability = useMemo(() => getAvailability(data), [data]);
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    // 閉じたときに、開く前のボタン（「名刺・QR」）へフォーカスを戻すため
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    // showModal で開くと、ブラウザが次のことをしてくれる
+    // - Tab キーのフォーカスをダイアログの中に閉じ込める
+    // - 後ろのページを操作できないようにする（inert）
+    // - Esc キーで cancel イベントを出す
+    // （開発中の StrictMode では 2 回呼ばれるので、開いていないときだけ開く）
+    if (!dialog.open) dialog.showModal();
     // 開いたら閉じるボタンにフォーカスを移し、キーボードでもすぐ操作できるようにする
     closeButtonRef.current?.focus();
-
-    // Esc キーで閉じる
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
 
     // 開いている間は、後ろのページがスクロールしないようにする
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
-    <div className="bc-modal-overlay" onClick={onClose}>
-      <div
-        className="bc-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bc-modal-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <dialog
+      ref={dialogRef}
+      className="bc-modal-overlay"
+      aria-labelledby="bc-modal-title"
+      // Esc キー：ブラウザに閉じさせず、親（Card.tsx）に閉じてもらう
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // ブラウザが自分で閉じた場合（Esc を続けて押したときなど）も、親の状態を合わせる
+      onClose={onClose}
+      // 背景（ダイアログの余白）で押して、背景で離したときだけ閉じる
+      onPointerDown={(e) => {
+        pressedOnBackdropRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (pressedOnBackdropRef.current && e.target === e.currentTarget) onClose();
+        pressedOnBackdropRef.current = false;
+      }}
+    >
+      <div className="bc-modal">
         <header className="bc-modal-header">
           <h1 id="bc-modal-title" className="bc-modal-title">
             名刺を作成
@@ -103,7 +125,7 @@ const BusinessCardModal = ({ cardResponse, onClose }: BusinessCardModalProps) =>
           <QrTab userName={userName} cardUrl={data.cardUrl} qr={qr} />
         )}
       </div>
-    </div>
+    </dialog>
   );
 };
 

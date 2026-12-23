@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import BusinessCardModal from './BusinessCardModal';
 import type { CardResponse } from '../../../types/card';
@@ -115,4 +116,27 @@ export const QrError: Story = {
       user_info: { ...SAMPLE_RESPONSE.user_info, user_name: 'qr-error' },
     },
   },
+};
+
+/* =========================
+   ボタンから開く（実際のページと同じ開き方）
+   閉じたときに、フォーカスが「名刺・QR」ボタンに戻ることを確かめる
+========================= */
+const WithTriggerDemo = ({ cardResponse }: { cardResponse: CardResponse }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ padding: 24 }}>
+      <button type="button" onClick={() => setOpen(true)}>
+        名刺・QR
+      </button>
+      <button type="button" style={{ marginLeft: 8 }}>
+        後ろのページのボタン
+      </button>
+      {open && <BusinessCardModal cardResponse={cardResponse} onClose={() => setOpen(false)} />}
+    </div>
+  );
+};
+
+export const WithTrigger: Story = {
+  render: (args) => <WithTriggerDemo cardResponse={args.cardResponse} />,
 };
