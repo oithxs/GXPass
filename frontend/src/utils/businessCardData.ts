@@ -38,7 +38,8 @@ export const toBusinessCardData = (
     .filter((url, i, all) => url !== '' && all.indexOf(url) === i);
 
   return {
-    displayName: user.display_name,
+    // GitHub で名前を設定していない人は空になるので、代わりに ID を載せる
+    displayName: textOrNull(user.display_name) ?? user.user_name,
     userName: user.user_name,
     avatarUrl: user.avatar_url,
     joinedAt: user.github_joined_at,
