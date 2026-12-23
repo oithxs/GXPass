@@ -89,6 +89,48 @@
   }
 }
 
+/*
+  PC の横並びでは、プレビュー欄の高さにも合わせる。
+  ブックマークバーなどで画面の高さが足りないと、名刺や説明が枠の外にはみ出すため。
+  （縦並びのときは高さが中身で決まるので、欄の高さは使わない）
+*/
+@media (min-width: 961px) {
+  .card-tab-preview {
+    container-type: size;
+    /* いちばん小さい倍率でも入らない高さなら、上が切れないように上から並べてスクロールさせる */
+    justify-content: safe center;
+    overflow-y: auto;
+  }
+}
+
+/*
+  欄の高さに収まる倍率にする（名刺の高さ 208px × 倍率 + 面の切り替えと説明の約 100px ≦ 欄の高さ）。
+  横並びのとき、幅で決まる倍率は 1.4 以上なので、幅の規則より後に書いてこちらを優先させてよい。
+*/
+@container (height < 440px) {
+  .card-tab-frame {
+    --card-scale: 1.4;
+  }
+}
+
+@container (height < 398px) {
+  .card-tab-frame {
+    --card-scale: 1.2;
+  }
+}
+
+@container (height < 356px) {
+  .card-tab-frame {
+    --card-scale: 1;
+  }
+}
+
+@container (height < 314px) {
+  .card-tab-frame {
+    --card-scale: 0.8;
+  }
+}
+
 .card-tab-caption {
   margin: 0;
   font-size: 13px;
