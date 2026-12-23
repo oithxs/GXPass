@@ -20,6 +20,9 @@ const PNG_PIXEL_RATIO = 1075 / 344;
 // 2 つ目のダウンロードを少し遅らせる（続けて始めると、ブラウザに止められることがあるため）
 const SECOND_DOWNLOAD_DELAY_MS = 400;
 
+// 「保存しました」を出しておく時間
+const DONE_MESSAGE_MS = 5000;
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // 名刺の要素を PNG のデータ URL にする
@@ -36,28 +39,53 @@ export const useCardExport = (userName: string): UseCardExportResult => {
   const [status, setStatus] = useState<ExportStatus>('idle');
   const [error, setError] = useState<string | null>(null);
 
+  // 書き出しの途中でモーダルを閉じたり「QRのみ」に切り替えたりしたかを知るため
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const exportPng = useCallback(async () => {
     const front = frontRef.current;
     const back = backRef.current;
     if (!front || !back) return;
+
+    // 途中で閉じられたら、それ以上は何もしない。
+    // 画面から外れた要素や、解放済みの QR 画像から作ると、崩れた PNG が保存されてしまうため
+    const isAlive = () => mountedRef.current && front.isConnected && back.isConnected;
 
     setStatus('exporting');
     setError(null);
     try {
       // フォントの読み込みが終わる前に書き出すと、別のフォントで画像になってしまう
       await document.fonts.ready;
+      if (!isAlive()) return;
       const frontPng = await renderPng(front);
+      if (!isAlive()) return;
       const backPng = await renderPng(back);
+      if (!isAlive()) return;
 
       downloadDataUrl(frontPng, `gxpass-${userName}-front.png`);
       await wait(SECOND_DOWNLOAD_DELAY_MS);
+      // 1 枚目を保存した後に閉じても、2 枚目（もう作ってある）は保存して揃える
       downloadDataUrl(backPng, `gxpass-${userName}-back.png`);
-      setStatus('done');
+      if (mountedRef.current) setStatus('done');
     } catch (err: unknown) {
+      if (!mountedRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
       setStatus('error');
     }
   }, [userName]);
+
+  // 「保存しました」は、しばらくしたら消す（設定を変えた後まで残らないように）
+  useEffect(() => {
+    if (status !== 'done') return;
+    const timer = setTimeout(() => setStatus('idle'), DONE_MESSAGE_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   const printPdf = useCallback(async () => {
     setError(null);
