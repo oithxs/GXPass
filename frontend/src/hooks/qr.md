@@ -48,4 +48,5 @@ interface QrResponse {
 - API は JSON ではなく PNG 画像を返す。受け取った画像から `URL.createObjectURL` で blob URL を作り、`qr_image_url` に入れている。
 - 同じページから作る URL なので、名刺を PNG に書き出すとき（`html-to-image`）にもそのまま画像に入る。
 - コンポーネントが消えたときや `user_name` が変わったときは、作った blob URL を解放する（`URL.revokeObjectURL`）。そのあとに届いた結果は使わない。
+- `user_name` が変わると、前のユーザーの QR やエラーは消え、新しい結果が届くまで `loading` に戻る。
 - `user_name` が変わるたびに API が呼ばれる。
