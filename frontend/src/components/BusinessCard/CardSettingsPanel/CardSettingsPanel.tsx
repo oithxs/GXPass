@@ -13,6 +13,8 @@ interface CardSettingsPanelProps {
   availability: CardVisibility;
   onThemeChange: (theme: CardTheme) => void;
   onToggleItem: (key: CardItemKey) => void;
+  // 保存の途中など、設定を変えられないようにするとき true
+  disabled?: boolean;
 }
 
 // note は、幅が狭いときに途中で折り返さないよう、まとめて次の行に送る部分
@@ -38,8 +40,9 @@ const CardSettingsPanel = ({
   availability,
   onThemeChange,
   onToggleItem,
+  disabled = false,
 }: CardSettingsPanelProps) => (
-  <div className="card-settings">
+  <div className={`card-settings${disabled ? ' card-settings--disabled' : ''}`}>
     <section className="card-settings-section">
       <h2 className="card-settings-heading">デザイン</h2>
       <div className="card-settings-themes" role="group" aria-label="名刺のテーマ">
@@ -52,6 +55,7 @@ const CardSettingsPanel = ({
             }`}
             aria-pressed={settings.theme === theme.value}
             onClick={() => onThemeChange(theme.value)}
+            disabled={disabled}
           >
             <span
               className={`card-settings-swatch card-settings-swatch--${theme.value}`}
@@ -81,7 +85,7 @@ const CardSettingsPanel = ({
                 <input
                   type="checkbox"
                   checked={available && settings.visibility[item.key]}
-                  disabled={!available}
+                  disabled={disabled || !available}
                   onChange={() => onToggleItem(item.key)}
                 />
                 <span>{renderLabel(item.label)}</span>

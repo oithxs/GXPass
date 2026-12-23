@@ -26,6 +26,8 @@
 
   body.bc-printing {
     margin: 0;
+    /* App.css の min-height: 100vh が残ると、名刺の後ろに白紙のページが付く（Firefox） */
+    min-height: 0;
     background: none;
   }
 

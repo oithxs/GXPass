@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Ref } from 'react';
 import dayjs from 'dayjs';
 // LV と GXPass のロゴに使う英数字のフォント（太字・ラテン文字だけを読み込む）
@@ -15,8 +16,15 @@ export interface CardFaceProps {
   ref?: Ref<HTMLDivElement>;
 }
 
+// アバターを読み込めなかったときに代わりに出す、人の形の画像
+const FALLBACK_AVATAR = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#dfe5ee"/><g fill="#8a9ab3"><circle cx="32" cy="25" r="11"/><path d="M10 64c0-14 9-23 22-23s22 9 22 23z"/></g></svg>',
+)}`;
+
 const CardFront = ({ data, settings, ref }: CardFaceProps) => {
   const { theme, visibility } = settings;
+  // 読み込めなかったアバターの URL（別の URL に変わったら、また読み込みを試す）
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
   // 表示する設定になっていて、しかもデータがある項目だけを出す
   const showHistory = visibility.history && data.joinedAt !== '';
@@ -29,7 +37,8 @@ const CardFront = ({ data, settings, ref }: CardFaceProps) => {
       <div className="bc-front-top">
         <img
           className="bc-avatar"
-          src={data.avatarUrl}
+          src={failedAvatarUrl === data.avatarUrl ? FALLBACK_AVATAR : data.avatarUrl}
+          onError={() => setFailedAvatarUrl(data.avatarUrl)}
           alt={`${data.displayName}のアバター`}
           // PNG に書き出すとき、別のドメイン（GitHub）の画像を使えるようにする
           crossOrigin="anonymous"

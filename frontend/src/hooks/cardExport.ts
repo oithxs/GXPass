@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { toPng } from 'html-to-image';
+import { fetchAsDataUrl } from '../utils/dataUrl';
 import { downloadDataUrl } from '../utils/download';
 
-export type ExportStatus = 'idle' | 'exporting' | 'done' | 'error';
+// exporting：PNG を作っている ／ printing：印刷画面を開こうとしている（この間はボタンと設定を無効にする）
+export type ExportStatus = 'idle' | 'exporting' | 'printing' | 'done' | 'error';
 
 export interface UseCardExportResult {
   frontRef: RefObject<HTMLDivElement | null>;
@@ -25,12 +27,48 @@ const DONE_MESSAGE_MS = 5000;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// html-to-image に写させる CSS プロパティの一覧。
+// Safari（WebKit）は角丸を corner という短縮形で書き出すが、それを自分で読み戻せず、角丸が消えてしまう。
+// corner- で始まるものを除くと border-radius として写されるので、角丸が残る。
+const getExportStyleProperties = (): string[] =>
+  Array.from(window.getComputedStyle(document.documentElement)).filter(
+    (name) => !name.startsWith('corner-'),
+  );
+
+// 名刺の中の画像（アバターと QR）をデータ URL に差し替える。戻り値の関数を呼ぶと元に戻る。
+// html-to-image に取得を任せると、一度失敗した画像を「失敗」のまま覚えてしまい、
+// ページを再読み込みするまで保存できなくなるため、先に自分で取得しておく。
+const inlineImages = async (node: HTMLElement): Promise<() => void> => {
+  const images = Array.from(node.querySelectorAll('img')).filter(
+    (img) => !img.src.startsWith('data:'),
+  );
+  // 全部そろってから差し替える（途中で失敗したときに、差し替えたまま残らないように）
+  const dataUrls = await Promise.all(images.map((img) => fetchAsDataUrl(img.src)));
+  const originals = images.map((img) => img.src);
+  images.forEach((img, i) => {
+    img.src = dataUrls[i];
+  });
+  return () => {
+    images.forEach((img, i) => {
+      img.src = originals[i];
+    });
+  };
+};
+
 // 名刺の要素を PNG のデータ URL にする
 const renderPng = async (node: HTMLElement): Promise<string> => {
-  const options = { pixelRatio: PNG_PIXEL_RATIO };
-  // iOS Safari では、1 回目は画像やフォントが抜けることがあるので、2 回作って 2 回目を使う
-  await toPng(node, options);
-  return toPng(node, options);
+  const options = {
+    pixelRatio: PNG_PIXEL_RATIO,
+    includeStyleProperties: getExportStyleProperties(),
+  };
+  const restoreImages = await inlineImages(node);
+  try {
+    // iOS Safari では、1 回目は画像やフォントが抜けることがあるので、2 回作って 2 回目を使う
+    await toPng(node, options);
+    return await toPng(node, options);
+  } finally {
+    restoreImages();
+  }
 };
 
 export const useCardExport = (userName: string): UseCardExportResult => {
@@ -88,8 +126,8 @@ export const useCardExport = (userName: string): UseCardExportResult => {
   }, [status]);
 
   const printPdf = useCallback(async () => {
-    // 前に出したメッセージ（PNG の保存や、前回の失敗）を消す
-    setStatus('idle');
+    // フォントを待っている間に続けて押され、印刷画面が 2 回開くのを防ぐ
+    setStatus('printing');
     setError(null);
     try {
       await document.fonts.ready;
@@ -98,6 +136,7 @@ export const useCardExport = (userName: string): UseCardExportResult => {
       // CardExportSheet.css の印刷用スタイルは、body に bc-printing が付いているときだけ効く
       document.body.classList.add('bc-printing');
       window.print();
+      setStatus('idle');
     } catch (err: unknown) {
       // 印刷画面を開けなかったときは afterprint が来ないので、ここで元に戻す
       document.body.classList.remove('bc-printing');

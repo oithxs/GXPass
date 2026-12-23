@@ -1,5 +1,5 @@
 import './CardTab.css';
-import type { BusinessCardData, CardFace, CardVisibility } from '../../../types/businessCard';
+import type { BusinessCardData, CardFace, CardVisibility, QrState } from '../../../types/businessCard';
 import type { UseCardSettingsResult } from '../../../hooks/cardSettings';
 import SegmentedControl from '../../SegmentedControl/SegmentedControl';
 import CardFront from '../CardFace/CardFront';
@@ -23,12 +23,14 @@ const FACE_OPTIONS = [
 ] as const satisfies readonly { value: CardFace; label: string }[];
 
 // 保存ボタンの下に出すメッセージ
-const statusMessage = (status: ExportStatus, qrReady: boolean): string => {
+const statusMessage = (status: ExportStatus, qrStatus: QrState['status']): string => {
   if (status === 'exporting') return '画像を作っています…';
+  if (status === 'printing') return '印刷画面を開いています…';
   if (status === 'done') return '表面と裏面の2枚のダウンロードを開始しました';
   if (status === 'error') return '保存できませんでした。もう一度お試しください';
   // QR が入っていない名刺を保存しないよう、QR が用意できるまでは保存させない
-  if (!qrReady) return 'QRコードの用意ができると保存できます';
+  if (qrStatus === 'error') return 'QRコードを取得できませんでした。画面を開き直してください';
+  if (qrStatus === 'loading') return 'QRコードの用意ができると保存できます';
   return '';
 };
 
@@ -38,7 +40,9 @@ const CardTab = ({ data, availability, cardSettings }: CardTabProps) => {
   const { frontRef, backRef, exportPng, printPdf, status } = useCardExport(data.userName);
 
   const qrReady = data.qr.status === 'ready';
-  const canSave = qrReady && status !== 'exporting';
+  // PNG を作っている間や、印刷画面を開くまでの間
+  const busy = status === 'exporting' || status === 'printing';
+  const canSave = qrReady && !busy;
 
   return (
     <div className="card-tab">
@@ -73,12 +77,14 @@ const CardTab = ({ data, availability, cardSettings }: CardTabProps) => {
             availability={availability}
             onThemeChange={setTheme}
             onToggleItem={toggleItem}
+            // 保存の途中で変えると、表と裏が違うデザインになってしまうため
+            disabled={busy}
           />
         </div>
 
         <div className="card-tab-actions">
           <p className="card-tab-message" role="status">
-            {statusMessage(status, qrReady)}
+            {statusMessage(status, data.qr.status)}
           </p>
           <div className="card-tab-buttons">
             <button

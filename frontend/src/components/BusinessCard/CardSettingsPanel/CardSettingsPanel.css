@@ -5,6 +5,16 @@
   color: #ffffff;
 }
 
+/* 保存の途中：少し薄くして、変えられないことを示す */
+.card-settings--disabled {
+  opacity: 0.6;
+}
+
+.card-settings--disabled .card-settings-theme,
+.card-settings--disabled .card-settings-item {
+  cursor: not-allowed;
+}
+
 .card-settings-section {
   display: flex;
   flex-direction: column;
