@@ -37,8 +37,8 @@ const CardTab = ({ data, settings }) => {
 | `backRef`   | `RefObject<HTMLDivElement \| null>`          | 裏面の要素。`CardExportSheet` に渡す                         |
 | `exportPng` | `() => Promise<void>`                        | `gxpass-{userName}-front.png` と `-back.png` を保存する       |
 | `printPdf`  | `() => Promise<void>`                        | 印刷画面を開く。ユーザーが「PDFに保存」を選ぶと PDF になる  |
-| `status`    | `'idle' \| 'exporting' \| 'done' \| 'error'` | PNG 保存の状態                                               |
-| `error`     | `string \| null`                             | PNG 保存に失敗したときのメッセージ                           |
+| `status`    | `'idle' \| 'exporting' \| 'done' \| 'error'` | 保存の状態。`exporting` と `done` は PNG だけ、`error` は PDF でも使う |
+| `error`     | `string \| null`                             | PNG の保存や、印刷画面を開くのに失敗したときのメッセージ     |
 
 ## しくみ
 
@@ -49,7 +49,7 @@ const CardTab = ({ data, settings }) => {
 - **PDF**：`body` に `bc-printing` クラスを付けて `window.print()` を呼ぶ。
   - `CardExportSheet.css` の印刷用スタイルが、名刺以外を隠し、1 面を 1 ページ（91×55mm）にする。
   - 用紙サイズは名前付きページ（`@page bc-card`）にしているので、ほかのページを印刷するときには影響しない。
-  - 印刷画面を閉じると（`afterprint`）、`bc-printing` を外す。
+  - 印刷画面を閉じると（`afterprint`）、`bc-printing` を外す。印刷画面を開けなかったときも外し、`status` を `error` にする。
 
 ## 注意点
 

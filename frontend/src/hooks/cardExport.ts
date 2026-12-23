@@ -88,11 +88,23 @@ export const useCardExport = (userName: string): UseCardExportResult => {
   }, [status]);
 
   const printPdf = useCallback(async () => {
+    // 前に出したメッセージ（PNG の保存や、前回の失敗）を消す
+    setStatus('idle');
     setError(null);
-    await document.fonts.ready;
-    // CardExportSheet.css の印刷用スタイルは、body に bc-printing が付いているときだけ効く
-    document.body.classList.add('bc-printing');
-    window.print();
+    try {
+      await document.fonts.ready;
+      // 待っている間に閉じられたら、印刷する名刺がもうないので何もしない
+      if (!mountedRef.current) return;
+      // CardExportSheet.css の印刷用スタイルは、body に bc-printing が付いているときだけ効く
+      document.body.classList.add('bc-printing');
+      window.print();
+    } catch (err: unknown) {
+      // 印刷画面を開けなかったときは afterprint が来ないので、ここで元に戻す
+      document.body.classList.remove('bc-printing');
+      if (!mountedRef.current) return;
+      setError(err instanceof Error ? err.message : String(err));
+      setStatus('error');
+    }
   }, []);
 
   // 印刷画面を閉じたら（印刷・PDF 保存・キャンセルのどれでも）元に戻す
