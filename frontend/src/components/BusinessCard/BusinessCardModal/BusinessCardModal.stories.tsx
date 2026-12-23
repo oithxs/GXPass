@@ -44,24 +44,31 @@ const SAMPLE_RESPONSE: CardResponse = {
   },
 };
 
-// Storybook では MSW を使っていないので、QR の API だけ fetch を差し替えて画像を返す
-const realFetch = window.fetch.bind(window);
-window.fetch = (input, init) => {
-  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  if (/\/api\/v1\/cards\/qr-error\/qr$/.test(url)) {
-    return Promise.resolve(new Response(null, { status: 500, statusText: 'Internal Server Error' }));
-  }
-  if (/\/api\/v1\/cards\/[^/]+\/qr$/.test(url)) {
-    return Promise.resolve(
-      new Response(new Blob([SAMPLE_QR_SVG], { type: 'image/svg+xml' }), { status: 200 }),
-    );
-  }
-  return realFetch(input, init);
+// Storybook では MSW を使っていないので、QR の API だけ fetch を差し替えて画像を返す。
+// ほかのストーリーに影響しないよう、このストーリーを離れるときに元の fetch に戻す
+const mockQrApi = () => {
+  const originalFetch = window.fetch;
+  window.fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (/\/api\/v1\/cards\/qr-error\/qr$/.test(url)) {
+      return Promise.resolve(new Response(null, { status: 500, statusText: 'Internal Server Error' }));
+    }
+    if (/\/api\/v1\/cards\/[^/]+\/qr$/.test(url)) {
+      return Promise.resolve(
+        new Response(new Blob([SAMPLE_QR_SVG], { type: 'image/svg+xml' }), { status: 200 }),
+      );
+    }
+    return originalFetch.call(window, input, init);
+  };
+  return () => {
+    window.fetch = originalFetch;
+  };
 };
 
 const meta: Meta<typeof BusinessCardModal> = {
   title: 'Components/BusinessCard/BusinessCardModal',
   component: BusinessCardModal,
+  beforeEach: mockQrApi,
   parameters: {
     layout: 'fullscreen',
   },
