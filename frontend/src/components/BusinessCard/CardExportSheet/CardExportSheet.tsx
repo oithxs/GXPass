@@ -10,17 +10,24 @@ interface CardExportSheetProps {
   settings: CardSettings;
   frontRef: RefObject<HTMLDivElement | null>;
   backRef: RefObject<HTMLDivElement | null>;
+  onAvatarError: () => void;
 }
 
 // 保存用に、表面と裏面を実寸で並べておく（画面には見えない）
 // - PNG は、ここにある名刺の要素から作る
 // - PDF（印刷）のときは、これだけを表示して 1 面 1 ページで印刷する
 // プレビューと同じ CardFront / CardBack を使うので、見た目は必ずプレビューと同じになる
-const CardExportSheet = ({ data, settings, frontRef, backRef }: CardExportSheetProps) =>
+const CardExportSheet = ({
+  data,
+  settings,
+  frontRef,
+  backRef,
+  onAvatarError,
+}: CardExportSheetProps) =>
   // 印刷のときに「body の直下にあるもの以外を隠す」ため、body の直下に置く
   createPortal(
     <div className="bc-export-sheet" aria-hidden="true">
-      <CardFront ref={frontRef} data={data} settings={settings} />
+      <CardFront ref={frontRef} data={data} settings={settings} onAvatarError={onAvatarError} />
       <CardBack ref={backRef} data={data} settings={settings} />
     </div>,
     document.body,

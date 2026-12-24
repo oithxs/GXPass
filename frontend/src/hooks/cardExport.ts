@@ -25,6 +25,12 @@ const SECOND_DOWNLOAD_DELAY_MS = 400;
 // 「ダウンロードを開始しました」を出しておく時間
 const DONE_MESSAGE_MS = 5000;
 
+// 印刷の前に画像を待つ時間の上限
+const IMAGE_TIMEOUT_MS = 10000;
+
+// 読み込みに失敗した画像が、代わりの画像に変わるのを待つ時間
+const IMAGE_RETRY_DELAY_MS = 50;
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // html-to-image に写させる CSS プロパティの一覧。
@@ -35,24 +41,23 @@ const getExportStyleProperties = (): string[] =>
     (name) => !name.startsWith('corner-'),
   );
 
-// 名刺の中の画像（アバターと QR）をデータ URL に差し替える。戻り値の関数を呼ぶと元に戻る。
-// html-to-image に取得を任せると、一度失敗した画像を「失敗」のまま覚えてしまい、
-// ページを再読み込みするまで保存できなくなるため、先に自分で取得しておく。
-const inlineImages = async (node: HTMLElement): Promise<() => void> => {
-  const images = Array.from(node.querySelectorAll('img')).filter(
-    (img) => !img.src.startsWith('data:'),
+// 名刺の複製を作り、中の画像（アバターと QR）をデータ URL に差し替える。使い終わったら remove() で消す。
+// - html-to-image に取得を任せると、一度失敗した画像を「失敗」のまま覚えてしまい、
+//   ページを再読み込みするまで保存できなくなるため、先に自分で取得しておく。
+// - 元の名刺の src を書き換えると、戻すときに画像の読み込み直しが起き、失敗することがあるため、複製を使う。
+const createExportCopy = async (node: HTMLElement): Promise<HTMLElement> => {
+  const dataUrls = await Promise.all(
+    Array.from(node.querySelectorAll('img')).map((img) =>
+      img.src.startsWith('data:') ? img.src : fetchAsDataUrl(img.src),
+    ),
   );
-  // 全部そろってから差し替える（途中で失敗したときに、差し替えたまま残らないように）
-  const dataUrls = await Promise.all(images.map((img) => fetchAsDataUrl(img.src)));
-  const originals = images.map((img) => img.src);
-  images.forEach((img, i) => {
+  const copy = node.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('img').forEach((img, i) => {
     img.src = dataUrls[i];
   });
-  return () => {
-    images.forEach((img, i) => {
-      img.src = originals[i];
-    });
-  };
+  // 同じ CSS が効くよう、元の名刺の隣（画面の外）に置く
+  node.after(copy);
+  return copy;
 };
 
 // 名刺の要素を PNG のデータ URL にする
@@ -61,14 +66,33 @@ const renderPng = async (node: HTMLElement): Promise<string> => {
     pixelRatio: PNG_PIXEL_RATIO,
     includeStyleProperties: getExportStyleProperties(),
   };
-  const restoreImages = await inlineImages(node);
+  const copy = await createExportCopy(node);
   try {
     // iOS Safari では、1 回目は画像やフォントが抜けることがあるので、2 回作って 2 回目を使う
-    await toPng(node, options);
-    return await toPng(node, options);
+    await toPng(copy, options);
+    return await toPng(copy, options);
   } finally {
-    restoreImages();
+    copy.remove();
   }
+};
+
+// 名刺の中の画像が、すべて表示できる状態になるまで待つ
+const waitForImages = async (nodes: HTMLElement[]): Promise<void> => {
+  const loadAll = async () => {
+    // アバターの読み込みに失敗すると代わりの画像に変わるので、そのときはもう一度だけ待つ
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const images = nodes.flatMap((node) => Array.from(node.querySelectorAll('img')));
+      const results = await Promise.allSettled(images.map((img) => img.decode()));
+      if (results.every((result) => result.status === 'fulfilled')) return;
+      await wait(IMAGE_RETRY_DELAY_MS);
+    }
+    throw new Error('Error loading card images');
+  };
+  // 画像がいつまでも届かないときに、ボタンが押せないままにならないようにする
+  const timeout = wait(IMAGE_TIMEOUT_MS).then(() => {
+    throw new Error('Timed out loading card images');
+  });
+  await Promise.race([loadAll(), timeout]);
 };
 
 export const useCardExport = (userName: string): UseCardExportResult => {
@@ -126,19 +150,27 @@ export const useCardExport = (userName: string): UseCardExportResult => {
   }, [status]);
 
   const printPdf = useCallback(async () => {
-    // フォントを待っている間に続けて押され、印刷画面が 2 回開くのを防ぐ
+    const front = frontRef.current;
+    const back = backRef.current;
+    if (!front || !back) return;
+
+    // フォントや画像を待っている間に続けて押され、印刷画面が 2 回開くのを防ぐ
     setStatus('printing');
     setError(null);
     try {
       await document.fonts.ready;
+      // 画像の読み込みが終わる前に印刷すると、アバターが抜けてしまう
+      await waitForImages([front, back]);
       // 待っている間に閉じられたら、印刷する名刺がもうないので何もしない
       if (!mountedRef.current) return;
-      // CardExportSheet.css の印刷用スタイルは、body に bc-printing が付いているときだけ効く
+      // CardExportSheet.css の印刷用スタイルは、body に bc-printing が付いているときだけ効く。
+      // 印刷の後も付けたままにし、名刺のタブを閉じるときに外す（下の useEffect）。
+      // iOS Safari では、印刷する内容が作られる前に afterprint が届くことがあり、
+      // そこで外すと、名刺ではなくページ全体が印刷されるおそれがあるため
       document.body.classList.add('bc-printing');
       window.print();
       setStatus('idle');
     } catch (err: unknown) {
-      // 印刷画面を開けなかったときは afterprint が来ないので、ここで元に戻す
       document.body.classList.remove('bc-printing');
       if (!mountedRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
@@ -146,15 +178,8 @@ export const useCardExport = (userName: string): UseCardExportResult => {
     }
   }, []);
 
-  // 印刷画面を閉じたら（印刷・PDF 保存・キャンセルのどれでも）元に戻す
-  useEffect(() => {
-    const handleAfterPrint = () => document.body.classList.remove('bc-printing');
-    window.addEventListener('afterprint', handleAfterPrint);
-    return () => {
-      window.removeEventListener('afterprint', handleAfterPrint);
-      document.body.classList.remove('bc-printing');
-    };
-  }, []);
+  // 名刺のタブを閉じたら、ほかのページをふつうに印刷できるように戻す
+  useEffect(() => () => document.body.classList.remove('bc-printing'), []);
 
   return { frontRef, backRef, exportPng, printPdf, status, error };
 };

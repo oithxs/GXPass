@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import './CardTab.css';
 import type { BusinessCardData, CardFace, CardVisibility, QrState } from '../../../types/businessCard';
 import type { UseCardSettingsResult } from '../../../hooks/cardSettings';
@@ -5,6 +6,7 @@ import SegmentedControl from '../../SegmentedControl/SegmentedControl';
 import CardFront from '../CardFace/CardFront';
 import CardBack from '../CardFace/CardBack';
 import CardSettingsPanel from '../CardSettingsPanel/CardSettingsPanel';
+import { FALLBACK_AVATAR } from '../fallbackAvatar';
 import CardExportSheet from '../CardExportSheet/CardExportSheet';
 import { useCardExport } from '../../../hooks/cardExport';
 import type { ExportStatus } from '../../../hooks/cardExport';
@@ -35,7 +37,19 @@ const statusMessage = (status: ExportStatus, qrStatus: QrState['status']): strin
 };
 
 // 「名刺」タブ：プレビュー、設定、保存ボタン
-const CardTab = ({ data, availability, cardSettings }: CardTabProps) => {
+const CardTab = ({ data: originalData, availability, cardSettings }: CardTabProps) => {
+  // 読み込めなかったアバターの URL。プレビューと保存用の名刺で絵が食い違わないよう、
+  // ここで 1 つだけ持ち、どちらかで失敗したら両方を代わりの画像にする
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const data = useMemo(
+    () =>
+      failedAvatarUrl === originalData.avatarUrl
+        ? { ...originalData, avatarUrl: FALLBACK_AVATAR }
+        : originalData,
+    [originalData, failedAvatarUrl],
+  );
+  const handleAvatarError = () => setFailedAvatarUrl(originalData.avatarUrl);
+
   const { settings, face, setFace, setTheme, toggleItem } = cardSettings;
   const { frontRef, backRef, exportPng, printPdf, status } = useCardExport(data.userName);
 
@@ -58,7 +72,7 @@ const CardTab = ({ data, availability, cardSettings }: CardTabProps) => {
         <div className="card-tab-frame">
           <div className="card-tab-scaler">
             {face === 'front' ? (
-              <CardFront data={data} settings={settings} />
+              <CardFront data={data} settings={settings} onAvatarError={handleAvatarError} />
             ) : (
               <CardBack data={data} settings={settings} />
             )}
@@ -108,7 +122,13 @@ const CardTab = ({ data, availability, cardSettings }: CardTabProps) => {
       </div>
 
       {/* 保存用に、両面を実寸で画面の外に置いておく */}
-      <CardExportSheet data={data} settings={settings} frontRef={frontRef} backRef={backRef} />
+      <CardExportSheet
+        data={data}
+        settings={settings}
+        frontRef={frontRef}
+        backRef={backRef}
+        onAvatarError={handleAvatarError}
+      />
     </div>
   );
 };
