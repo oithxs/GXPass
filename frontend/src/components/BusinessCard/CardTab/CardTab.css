@@ -338,3 +338,14 @@
     display: none;
   }
 }
+
+/*
+  横向きの小さいスマホや画面分割など、高さがとても低いとき。
+  プレビューを貼り付けたままだと、設定と保存ボタンが隠れて使えなくなるので、一緒にスクロールさせる。
+*/
+@media (max-width: 600px) and (max-height: 540px) {
+  .card-tab-preview {
+    position: static;
+    box-shadow: none;
+  }
+}
