@@ -5,11 +5,11 @@ import type { BusinessCardData, CardVisibility, QrState } from '../types/busines
 const MAX_LANGUAGES = 3;
 
 // 「https://example.com/」→「example.com」のように、表示用に URL を短くする
+// （www. は外さない。www. がないと開けないサイトがあるため）
 const toDisplayUrl = (url: string): string =>
   url
     .trim()
     .replace(/^https?:\/\//, '')
-    .replace(/^www\./, '')
     .replace(/\/+$/, '');
 
 // 空文字や空白だけの文字列は「データなし」（null）として扱う
