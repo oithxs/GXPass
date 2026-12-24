@@ -26,7 +26,7 @@ const FACE_OPTIONS = [
 
 // 保存ボタンの下に出すメッセージ
 const statusMessage = (status: ExportStatus, qrStatus: QrState['status']): string => {
-  if (status === 'exporting') return '画像を作っています…';
+  if (status === 'exporting') return '名刺を作っています…';
   if (status === 'printing') return '印刷画面を開いています…';
   if (status === 'done') return '表面と裏面の2枚のダウンロードを開始しました';
   if (status === 'error') return '保存できませんでした。もう一度お試しください';
@@ -51,7 +51,7 @@ const CardTab = ({ data: originalData, availability, cardSettings }: CardTabProp
   const handleAvatarError = () => setFailedAvatarUrl(originalData.avatarUrl);
 
   const { settings, face, setFace, setTheme, toggleItem } = cardSettings;
-  const { frontRef, backRef, exportPng, printPdf, status } = useCardExport(data.userName);
+  const { frontRef, backRef, exportPng, exportPdf, status } = useCardExport(data.userName);
 
   const qrReady = data.qr.status === 'ready';
   // PNG を作っている間や、印刷画面を開くまでの間
@@ -112,7 +112,7 @@ const CardTab = ({ data: originalData, availability, cardSettings }: CardTabProp
             <button
               type="button"
               className="card-tab-button"
-              onClick={printPdf}
+              onClick={exportPdf}
               disabled={!canSave}
             >
               PDFで保存<span className="card-tab-nowrap">（印刷用）</span>

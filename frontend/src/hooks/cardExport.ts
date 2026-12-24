@@ -1,23 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { toPng } from 'html-to-image';
+import { toCanvas } from 'html-to-image';
 import { fetchAsDataUrl } from '../utils/dataUrl';
 import { downloadDataUrl } from '../utils/download';
+import { createImagePdf } from '../utils/imagePdf';
+import type { PdfPageImage } from '../utils/imagePdf';
+import { shareFiles, shouldShareFiles, urlToFile } from '../utils/shareFiles';
 
-// exporting：PNG を作っている ／ printing：印刷画面を開こうとしている（この間はボタンと設定を無効にする）
+// exporting：PNG や PDF のファイルを作っている ／ printing：印刷画面を開こうとしている（この間はボタンと設定を無効にする）
 export type ExportStatus = 'idle' | 'exporting' | 'printing' | 'done' | 'error';
 
 export interface UseCardExportResult {
   frontRef: RefObject<HTMLDivElement | null>;
   backRef: RefObject<HTMLDivElement | null>;
   exportPng: () => Promise<void>; // gxpass-{userName}-front.png と -back.png
-  printPdf: () => Promise<void>;
+  exportPdf: () => Promise<void>; // iPhone・iPad では gxpass-{userName}.pdf、それ以外では印刷画面
   status: ExportStatus;
   error: string | null;
 }
 
 // 名刺（344×208px）を 1075×650px（91×55mm を 300dpi）にする倍率
 const PNG_PIXEL_RATIO = 1075 / 344;
+
+// PDF に入れる画像は、印刷しても文字がきれいに見えるよう 600dpi にする
+const PDF_PIXEL_RATIO = PNG_PIXEL_RATIO * 2;
+const PDF_JPEG_QUALITY = 0.95;
+const CARD_WIDTH_MM = 91;
+const CARD_HEIGHT_MM = 55;
 
 // 2 つ目のダウンロードを少し遅らせる（続けて始めると、ブラウザに止められることがあるため）
 const SECOND_DOWNLOAD_DELAY_MS = 400;
@@ -60,20 +69,35 @@ const createExportCopy = async (node: HTMLElement): Promise<HTMLElement> => {
   return copy;
 };
 
-// 名刺の要素を PNG のデータ URL にする
-const renderPng = async (node: HTMLElement): Promise<string> => {
-  const options = {
-    pixelRatio: PNG_PIXEL_RATIO,
-    includeStyleProperties: getExportStyleProperties(),
-  };
+// 名刺の要素を画像（canvas）にする
+const renderCanvas = async (
+  node: HTMLElement,
+  pixelRatio: number,
+): Promise<HTMLCanvasElement> => {
+  const options = { pixelRatio, includeStyleProperties: getExportStyleProperties() };
   const copy = await createExportCopy(node);
   try {
     // iOS Safari では、1 回目は画像やフォントが抜けることがあるので、2 回作って 2 回目を使う
-    await toPng(copy, options);
-    return await toPng(copy, options);
+    await toCanvas(copy, options);
+    return await toCanvas(copy, options);
   } finally {
     copy.remove();
   }
+};
+
+const renderPng = async (node: HTMLElement): Promise<string> =>
+  (await renderCanvas(node, PNG_PIXEL_RATIO)).toDataURL('image/png');
+
+const renderPdfPage = async (node: HTMLElement): Promise<PdfPageImage> => {
+  const canvas = await renderCanvas(node, PDF_PIXEL_RATIO);
+  const jpeg = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Error creating JPEG'))),
+      'image/jpeg',
+      PDF_JPEG_QUALITY,
+    );
+  });
+  return { jpeg, width: canvas.width, height: canvas.height };
 };
 
 // 名刺の中の画像が、すべて表示できる状態になるまで待つ
@@ -130,10 +154,23 @@ export const useCardExport = (userName: string): UseCardExportResult => {
       const backPng = await renderPng(back);
       if (!isAlive()) return;
 
-      downloadDataUrl(frontPng, `gxpass-${userName}-front.png`);
+      const frontName = `gxpass-${userName}-front.png`;
+      const backName = `gxpass-${userName}-back.png`;
+
+      // iPhone・iPad では共有メニューを開く。保存できたかはメニュー側で分かるので、メッセージは出さない
+      if (shouldShareFiles('image/png')) {
+        await shareFiles([
+          await urlToFile(frontPng, frontName),
+          await urlToFile(backPng, backName),
+        ]);
+        if (mountedRef.current) setStatus('idle');
+        return;
+      }
+
+      downloadDataUrl(frontPng, frontName);
       await wait(SECOND_DOWNLOAD_DELAY_MS);
       // 1 枚目を保存した後に閉じても、2 枚目（もう作ってある）は保存して揃える
-      downloadDataUrl(backPng, `gxpass-${userName}-back.png`);
+      downloadDataUrl(backPng, backName);
       if (mountedRef.current) setStatus('done');
     } catch (err: unknown) {
       if (!mountedRef.current) return;
@@ -178,8 +215,38 @@ export const useCardExport = (userName: string): UseCardExportResult => {
     }
   }, []);
 
+  // iPhone・iPad では、印刷画面からの保存が分かりにくく、用紙も A4 になってしまうので、
+  // 名刺サイズの PDF を作って共有メニューに渡す。それ以外では印刷画面を開く
+  const exportPdf = useCallback(async () => {
+    if (!shouldShareFiles('application/pdf')) return printPdf();
+
+    const front = frontRef.current;
+    const back = backRef.current;
+    if (!front || !back) return;
+    const isAlive = () => mountedRef.current && front.isConnected && back.isConnected;
+
+    setStatus('exporting');
+    setError(null);
+    try {
+      await document.fonts.ready;
+      if (!isAlive()) return;
+      const frontPage = await renderPdfPage(front);
+      if (!isAlive()) return;
+      const backPage = await renderPdfPage(back);
+      if (!isAlive()) return;
+
+      const pdf = createImagePdf([frontPage, backPage], CARD_WIDTH_MM, CARD_HEIGHT_MM);
+      await shareFiles([new File([pdf], `gxpass-${userName}.pdf`, { type: pdf.type })]);
+      if (mountedRef.current) setStatus('idle');
+    } catch (err: unknown) {
+      if (!mountedRef.current) return;
+      setError(err instanceof Error ? err.message : String(err));
+      setStatus('error');
+    }
+  }, [userName, printPdf]);
+
   // 名刺のタブを閉じたら、ほかのページをふつうに印刷できるように戻す
   useEffect(() => () => document.body.classList.remove('bc-printing'), []);
 
-  return { frontRef, backRef, exportPng, printPdf, status, error };
+  return { frontRef, backRef, exportPng, exportPdf, status, error };
 };

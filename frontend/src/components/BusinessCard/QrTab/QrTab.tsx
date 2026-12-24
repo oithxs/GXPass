@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './QrTab.css';
 import { downloadDataUrl } from '../../../utils/download';
+import { shareFiles, shouldShareFiles, urlToFile } from '../../../utils/shareFiles';
 import type { QrState } from '../../../types/businessCard';
 
 interface QrTabProps {
@@ -14,10 +15,21 @@ interface QrTabProps {
 const QrTab = ({ userName, cardUrl, qr }: QrTabProps) => {
   const [message, setMessage] = useState('');
 
-  const handleSaveQr = () => {
+  const handleSaveQr = async () => {
     if (qr.status !== 'ready') return;
-    downloadDataUrl(qr.imageUrl, `gxpass-${userName}-qr.png`);
-    setMessage('QR画像のダウンロードを開始しました');
+    const fileName = `gxpass-${userName}-qr.png`;
+    setMessage('');
+    try {
+      // iPhone・iPad では共有メニューを開く。保存できたかはメニュー側で分かるので、メッセージは出さない
+      if (shouldShareFiles('image/png')) {
+        await shareFiles([await urlToFile(qr.imageUrl, fileName)]);
+        return;
+      }
+      downloadDataUrl(qr.imageUrl, fileName);
+      setMessage('QR画像のダウンロードを開始しました');
+    } catch {
+      setMessage('保存できませんでした。もう一度お試しください');
+    }
   };
 
   const handleCopyUrl = async () => {
