@@ -28,6 +28,7 @@ const FACE_OPTIONS = [
 const statusMessage = (status: ExportStatus, qrStatus: QrState['status']): string => {
   if (status === 'exporting') return '名刺を作っています…';
   if (status === 'printing') return '印刷画面を開いています…';
+  if (status === 'ready') return '用意ができました。もう一度押すと保存できます';
   if (status === 'done') return '表面と裏面の2枚のダウンロードを開始しました';
   if (status === 'error') return '保存できませんでした。もう一度お試しください';
   // QR が入っていない名刺を保存しないよう、QR が用意できるまでは保存させない
@@ -51,7 +52,7 @@ const CardTab = ({ data: originalData, availability, cardSettings }: CardTabProp
   const handleAvatarError = () => setFailedAvatarUrl(originalData.avatarUrl);
 
   const { settings, face, setFace, setTheme, toggleItem } = cardSettings;
-  const { frontRef, backRef, exportPng, exportPdf, status } = useCardExport(data.userName);
+  const { frontRef, backRef, exportPng, exportPdf, status } = useCardExport(data, settings);
 
   const qrReady = data.qr.status === 'ready';
   // PNG を作っている間や、印刷画面を開くまでの間

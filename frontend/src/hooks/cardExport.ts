@@ -5,10 +5,21 @@ import { fetchAsDataUrl } from '../utils/dataUrl';
 import { downloadDataUrl } from '../utils/download';
 import { createImagePdf } from '../utils/imagePdf';
 import type { PdfPageImage } from '../utils/imagePdf';
-import { shareFiles, shouldShareFiles, urlToFile } from '../utils/shareFiles';
+import { isShareExpired, shareFiles, shouldShareFiles, urlToFile } from '../utils/shareFiles';
+import type { BusinessCardData, CardSettings } from '../types/businessCard';
 
 // exporting：PNG や PDF のファイルを作っている ／ printing：印刷画面を開こうとしている（この間はボタンと設定を無効にする）
-export type ExportStatus = 'idle' | 'exporting' | 'printing' | 'done' | 'error';
+// ready：ファイルはできたが、時間がかかって共有メニューを開けなかった（同じボタンをもう一度押すと、すぐに開く）
+export type ExportStatus = 'idle' | 'exporting' | 'printing' | 'ready' | 'done' | 'error';
+
+// 共有メニューを開けなかったときに残しておくファイル。
+// 中身（data と settings）が変わったら使わないように、作ったときのものを一緒に持つ
+interface PreparedFiles {
+  kind: 'png' | 'pdf';
+  files: File[];
+  data: BusinessCardData;
+  settings: CardSettings;
+}
 
 export interface UseCardExportResult {
   frontRef: RefObject<HTMLDivElement | null>;
@@ -34,7 +45,7 @@ const SECOND_DOWNLOAD_DELAY_MS = 400;
 // 「ダウンロードを開始しました」を出しておく時間
 const DONE_MESSAGE_MS = 5000;
 
-// 印刷の前に画像を待つ時間の上限
+// 書き出しや印刷の前に、画像を待つ時間の上限
 const IMAGE_TIMEOUT_MS = 10000;
 
 // 読み込みに失敗した画像が、代わりの画像に変わるのを待つ時間
@@ -57,7 +68,7 @@ const getExportStyleProperties = (): string[] =>
 const createExportCopy = async (node: HTMLElement): Promise<HTMLElement> => {
   const dataUrls = await Promise.all(
     Array.from(node.querySelectorAll('img')).map((img) =>
-      img.src.startsWith('data:') ? img.src : fetchAsDataUrl(img.src),
+      img.src.startsWith('data:') ? img.src : fetchAsDataUrl(img.src, IMAGE_TIMEOUT_MS),
     ),
   );
   const copy = node.cloneNode(true) as HTMLElement;
@@ -119,11 +130,18 @@ const waitForImages = async (nodes: HTMLElement[]): Promise<void> => {
   await Promise.race([loadAll(), timeout]);
 };
 
-export const useCardExport = (userName: string): UseCardExportResult => {
+export const useCardExport = (
+  data: BusinessCardData,
+  settings: CardSettings,
+): UseCardExportResult => {
+  const { userName } = data;
   const frontRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ExportStatus>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [prepared, setPrepared] = useState<PreparedFiles | null>(null);
+  // 名刺の中身や設定が変わったら、残しておいたファイルは古いので使わない
+  const usable = prepared?.data === data && prepared.settings === settings ? prepared : null;
 
   // 書き出しの途中でモーダルを閉じたり「QRのみ」に切り替えたりしたかを知るため
   const mountedRef = useRef(true);
@@ -134,7 +152,41 @@ export const useCardExport = (userName: string): UseCardExportResult => {
     };
   }, []);
 
+  // 作ったファイルを共有メニューに渡す。保存できたかはメニュー側で分かるので、メッセージは出さない
+  const shareNew = useCallback(
+    async (kind: PreparedFiles['kind'], files: File[]) => {
+      try {
+        await shareFiles(files);
+        if (mountedRef.current) setStatus('idle');
+      } catch (err: unknown) {
+        if (!isShareExpired(err)) throw err;
+        if (!mountedRef.current) return;
+        // 作り直すとまた時間切れになるので、ファイルを残し、もう一度押してもらう
+        setPrepared({ kind, files, data, settings });
+        setStatus('ready');
+      }
+    },
+    [data, settings],
+  );
+
+  // 残しておいたファイルを共有メニューに渡す。押してすぐなので、ここで断られたら時間切れではなく失敗とする
+  const sharePrepared = useCallback(async (files: File[]) => {
+    setPrepared(null);
+    setStatus('exporting');
+    setError(null);
+    try {
+      await shareFiles(files);
+      if (mountedRef.current) setStatus('idle');
+    } catch (err: unknown) {
+      if (!mountedRef.current) return;
+      setError(err instanceof Error ? err.message : String(err));
+      setStatus('error');
+    }
+  }, []);
+
   const exportPng = useCallback(async () => {
+    if (usable?.kind === 'png') return sharePrepared(usable.files);
+
     const front = frontRef.current;
     const back = backRef.current;
     if (!front || !back) return;
@@ -157,13 +209,12 @@ export const useCardExport = (userName: string): UseCardExportResult => {
       const frontName = `gxpass-${userName}-front.png`;
       const backName = `gxpass-${userName}-back.png`;
 
-      // iPhone・iPad では共有メニューを開く。保存できたかはメニュー側で分かるので、メッセージは出さない
+      // iPhone・iPad では共有メニューを開く
       if (shouldShareFiles('image/png')) {
-        await shareFiles([
+        await shareNew('png', [
           await urlToFile(frontPng, frontName),
           await urlToFile(backPng, backName),
         ]);
-        if (mountedRef.current) setStatus('idle');
         return;
       }
 
@@ -177,7 +228,7 @@ export const useCardExport = (userName: string): UseCardExportResult => {
       setError(err instanceof Error ? err.message : String(err));
       setStatus('error');
     }
-  }, [userName]);
+  }, [userName, usable, sharePrepared, shareNew]);
 
   // 「ダウンロードを開始しました」は、しばらくしたら消す（設定を変えた後まで残らないように）
   useEffect(() => {
@@ -219,6 +270,7 @@ export const useCardExport = (userName: string): UseCardExportResult => {
   // 名刺サイズの PDF を作って共有メニューに渡す。それ以外では印刷画面を開く
   const exportPdf = useCallback(async () => {
     if (!shouldShareFiles('application/pdf')) return printPdf();
+    if (usable?.kind === 'pdf') return sharePrepared(usable.files);
 
     const front = frontRef.current;
     const back = backRef.current;
@@ -236,17 +288,24 @@ export const useCardExport = (userName: string): UseCardExportResult => {
       if (!isAlive()) return;
 
       const pdf = createImagePdf([frontPage, backPage], CARD_WIDTH_MM, CARD_HEIGHT_MM);
-      await shareFiles([new File([pdf], `gxpass-${userName}.pdf`, { type: pdf.type })]);
-      if (mountedRef.current) setStatus('idle');
+      await shareNew('pdf', [new File([pdf], `gxpass-${userName}.pdf`, { type: pdf.type })]);
     } catch (err: unknown) {
       if (!mountedRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
       setStatus('error');
     }
-  }, [userName, printPdf]);
+  }, [userName, usable, sharePrepared, shareNew, printPdf]);
 
   // 名刺のタブを閉じたら、ほかのページをふつうに印刷できるように戻す
   useEffect(() => () => document.body.classList.remove('bc-printing'), []);
 
-  return { frontRef, backRef, exportPng, exportPdf, status, error };
+  return {
+    frontRef,
+    backRef,
+    exportPng,
+    exportPdf,
+    // 残しておいたファイルが古くなったら、「もう一度押すと保存できます」も消す
+    status: status === 'ready' && !usable ? 'idle' : status,
+    error,
+  };
 };

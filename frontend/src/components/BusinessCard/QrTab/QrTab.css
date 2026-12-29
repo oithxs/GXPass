@@ -187,15 +187,17 @@
 /*
   横向きのスマホや低いウィンドウでは、縦に並べると QR が小さくなりすぎる。
   そこで、QR を左、ID・URL・ボタンを右に置き、高さをできるだけ QR に使う。
+  右の列は中身の幅までにし、QR と合わせてひとまとまりで中央に置く（QR だけが左端に寄らないように）。
   （スマホ用の指定より後に書いて、こちらを優先させる）
 */
 @media (orientation: landscape) and (max-height: 640px) {
   .qr-tab {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, max-content);
     grid-template-rows: auto auto;
     align-content: safe center;
-    column-gap: 24px;
+    justify-content: center;
+    column-gap: clamp(24px, 5vw, 64px);
     row-gap: 12px;
     padding: 16px;
     overflow-y: auto;
@@ -232,6 +234,12 @@
     padding: 0;
     border-top: 0;
     background: none;
+  }
+
+  /* 長いメッセージが出たときに右の列が広がり、QR が動くのを防ぐ（列の幅の計算に入れず、列の中で折り返す） */
+  .qr-tab-message {
+    width: 0;
+    min-width: 100%;
   }
 
   .qr-tab-buttons {

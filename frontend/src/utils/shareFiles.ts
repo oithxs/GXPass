@@ -17,6 +17,11 @@ export const urlToFile = async (url: string, fileName: string): Promise<File> =>
   return new File([blob], fileName, { type: blob.type });
 };
 
+// ボタンを押してから時間がたち、共有メニューを開くのをブラウザに断られたか。
+// Safari では、押してから約 5 秒を過ぎると断られる。もう一度押してもらえば開ける
+export const isShareExpired = (err: unknown): boolean =>
+  err instanceof DOMException && err.name === 'NotAllowedError';
+
 // 共有メニューを開く。何も選ばずに閉じたときは、失敗ではないので何もしない
 export const shareFiles = async (files: File[]): Promise<void> => {
   try {
