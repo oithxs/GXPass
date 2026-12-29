@@ -11,7 +11,13 @@ export const Header: React.FC = () => {
   return (
     <header className="header fixed-header">
       <div className="header-container">
-        <Link to="/" className="header-logo" aria-label="GXPass トップページへ">
+        {/* 画面遷移してもスクロール位置は残るので、押したときに先頭へ戻す */}
+        <Link
+          to="/"
+          className="header-logo"
+          aria-label="GXPass トップページへ"
+          onClick={() => window.scrollTo(0, 0)}
+        >
           <img src="/icon.png" alt="" className="logo-icon" />
           <span className="logo-placeholder">GXPass</span>
         </Link>
