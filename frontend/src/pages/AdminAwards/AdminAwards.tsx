@@ -111,7 +111,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
       if (!response.ok) throw new Error(await readError(response));
       resetForm();
       setMessage(
-        editingID ? '表彰枠を更新しました。' : '表彰枠を作成しました。',
+        editingID ? '称号枠を更新しました。' : '称号枠を作成しました。',
       );
       await loadData();
     } catch (saveError) {
@@ -124,7 +124,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
   const deleteAward = async (awardID: number) => {
     if (
       !window.confirm(
-        '表彰枠と付与履歴を削除します。この操作は取り消せません。よろしいですか？',
+        '称号枠と付与履歴を削除します。この操作は取り消せません。よろしいですか？',
       )
     ) {
       return;
@@ -136,7 +136,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
         method: 'DELETE',
       });
       if (!response.ok) throw new Error(await readError(response));
-      setMessage('表彰枠を削除しました。');
+      setMessage('称号枠を削除しました。');
       await loadData();
     } catch (deleteError) {
       setError(
@@ -162,7 +162,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
       );
       if (!response.ok) throw new Error(await readError(response));
       setSelectedUserIDs((current) => ({ ...current, [awardID]: '' }));
-      setMessage('表彰を付与しました。');
+      setMessage('称号を付与しました。');
       await loadData();
     } catch (grantError) {
       setError(
@@ -180,7 +180,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
         { method: 'DELETE' },
       );
       if (!response.ok) throw new Error(await readError(response));
-      setMessage('表彰を取り消しました。');
+      setMessage('称号を取り消しました。');
       await loadData();
     } catch (revokeError) {
       setError(
@@ -194,8 +194,8 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
   const heading = (
     <header className="award-admin__header">
       <p className="award-admin__eyebrow">GX-Pass / 管理者ページ</p>
-      <h1>表彰管理</h1>
-      <p>表彰枠を作成し、ユーザーへの表彰の付与・取り消しを管理します。</p>
+      <h1>称号管理</h1>
+      <p>称号枠を作成し、ユーザーへの称号の付与・取り消しを管理します。</p>
     </header>
   );
 
@@ -205,7 +205,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
         <div className="award-admin__inner">
           {heading}
           <p className="award-admin__notice" role="status">
-            表彰管理情報を読み込んでいます...
+            称号管理情報を読み込んでいます...
           </p>
         </div>
       </main>
@@ -256,17 +256,17 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
           <div className="award-admin__panel-heading">
             <div>
               <h2 id="award-form-title">
-                {editingID ? '表彰枠を編集' : '表彰枠を作成'}
+                {editingID ? '称号枠を編集' : '称号枠を作成'}
               </h2>
               <p>
-                表彰枠を作成した後、一覧から対象ユーザーへ表彰を付与できます。
+                称号枠を作成した後、一覧から対象ユーザーへ称号を付与できます。
               </p>
             </div>
           </div>
           <form className="award-admin__form" onSubmit={saveAward}>
             <label className="award-admin__field">
               <span>
-                表彰名 <span className="award-admin__required">必須</span>
+                称号名 <span className="award-admin__required">必須</span>
               </span>
               <input
                 required
@@ -277,7 +277,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
             </label>
             <label className="award-admin__field">
               <span>
-                表彰日 <span className="award-admin__required">必須</span>
+                付与日 <span className="award-admin__required">必須</span>
               </span>
               <input
                 type="date"
@@ -291,7 +291,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
               <textarea
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="表彰の内容や選考理由など"
+                placeholder="称号の内容や選考理由など"
                 rows={3}
               />
             </label>
@@ -300,7 +300,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
                 className="award-admin__button award-admin__button--primary"
                 type="submit"
               >
-                {editingID ? '変更を保存' : '表彰枠を作成'}
+                {editingID ? '変更を保存' : '称号枠を作成'}
               </button>
               {editingID && (
                 <button
@@ -321,15 +321,15 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
         >
           <div className="award-admin__panel-heading award-admin__panel-heading--list">
             <div>
-              <h2 id="award-list-title">表彰枠一覧</h2>
+              <h2 id="award-list-title">称号枠一覧</h2>
               <p>枠ごとに付与済みユーザーを確認・管理できます。</p>
             </div>
             <span className="award-admin__count">{awards.length} 件</span>
           </div>
           {awards.length === 0 ? (
             <div className="award-admin__empty">
-              <strong>表彰枠はまだありません</strong>
-              <p>上のフォームから最初の表彰枠を作成してください。</p>
+              <strong>称号枠はまだありません</strong>
+              <p>上のフォームから最初の称号枠を作成してください。</p>
             </div>
           ) : (
             <div className="award-admin__award-list">
@@ -349,7 +349,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
                             ? new Date(
                                 `${award.date}T00:00:00`,
                               ).toLocaleDateString('ja-JP')
-                            : '表彰日未設定'}
+                            : '付与日未設定'}
                         </p>
                         <h3>{award.name}</h3>
                       </div>
@@ -443,7 +443,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
                         disabled={!selectedUserIDs[award.id]}
                         onClick={() => void grantAward(award.id)}
                       >
-                        表彰を付与
+                        称号を付与
                       </button>
                     </div>
                   </article>
