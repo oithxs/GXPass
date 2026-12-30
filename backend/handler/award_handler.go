@@ -37,14 +37,6 @@ type awardSlotResponse struct {
 	Recipients  []awardRecipientResponse `json:"recipients"`
 }
 
-type awardedHistoryResponse struct {
-	ID          uint      `json:"id"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	Date        string    `json:"date"`
-	GrantedAt   time.Time `json:"granted_at"`
-}
-
 func validateAwardInput(c *gin.Context) (awardInput, bool) {
 	var input awardInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -277,7 +269,7 @@ func HandleRevokeAward(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": true})
 }
 
-func GetActiveAwards(userID uint) ([]awardedHistoryResponse, error) {
+func GetActiveAwards(userID uint) ([]model.AwardHistory, error) {
 	var assignments []model.AwardAssignment
 	if err := db.DB.Joins("JOIN award_slots ON award_slots.id = award_assignments.award_slot_id").
 		Preload("AwardSlot").
@@ -286,10 +278,10 @@ func GetActiveAwards(userID uint) ([]awardedHistoryResponse, error) {
 		Find(&assignments).Error; err != nil {
 		return nil, err
 	}
-	awards := make([]awardedHistoryResponse, 0, len(assignments))
+	awards := make([]model.AwardHistory, 0, len(assignments))
 	for _, assignment := range assignments {
 		slot := assignment.AwardSlot
-		awards = append(awards, awardedHistoryResponse{
+		awards = append(awards, model.AwardHistory{
 			ID: slot.ID, Name: slot.Name, Description: slot.Description, Date: formatAwardDate(slot.Date),
 			GrantedAt: assignment.GrantedAt,
 		})

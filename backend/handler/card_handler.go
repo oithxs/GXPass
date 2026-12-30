@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -18,9 +19,9 @@ import (
 
 // CardResponse はカードAPIのレスポンス
 type CardResponse struct {
-	UserInfo *UserInfoResponse        `json:"user_info"`
-	CardInfo *CardInfoResponse        `json:"card_info,omitempty"`
-	Awards   []awardedHistoryResponse `json:"awards"`
+	UserInfo *UserInfoResponse    `json:"user_info"`
+	CardInfo *CardInfoResponse    `json:"card_info,omitempty"`
+	Awards   []model.AwardHistory `json:"awards"`
 }
 
 // UserInfoResponse はユーザー情報レスポンス
@@ -80,11 +81,18 @@ func HandleGetCard(c *gin.Context) {
 	// カード情報を検索
 	var card model.UserCard
 	cardFound := false
+	awardHistoryChanged := false
 	if err := db.DB.Where("user_id = ?", user.ID).Preload("Languages").First(&card).Error; err == nil {
 		cardFound = true
 		// キャッシュ切れチェック（カードがある場合のみ）
 		if time.Since(card.LastUpdatedAt) > 15*time.Minute {
 			// ここでは isUpdate フラグを立てるだけで、エラーにはしない
+		}
+		var err error
+		awardHistoryChanged, err = hasAwardHistoryChanged(card)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "表彰履歴の確認に失敗しました"})
+			return
 		}
 	}
 
@@ -100,7 +108,7 @@ func HandleGetCard(c *gin.Context) {
 
 	// 更新可能か
 	isUpdate := false
-	if !cardFound || time.Since(card.LastUpdatedAt) > 15*time.Minute {
+	if !cardFound || awardHistoryChanged || time.Since(card.LastUpdatedAt) > 15*time.Minute {
 		isUpdate = true
 	}
 
@@ -118,15 +126,15 @@ func HandleGetCard(c *gin.Context) {
 			IsSelf:         isSelf,
 			IsUpdate:       isUpdate,
 		},
-		Awards: []awardedHistoryResponse{},
+		Awards: []model.AwardHistory{},
 	}
 
-	awards, err := GetActiveAwards(user.ID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "表彰履歴の取得に失敗しました"})
-		return
+	if cardFound && card.AwardsSnapshot != "" {
+		if err := json.Unmarshal([]byte(card.AwardsSnapshot), &resp.Awards); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "表彰履歴の読み込みに失敗しました"})
+			return
+		}
 	}
-	resp.Awards = awards
 
 	if cardFound {
 		languages := make([]LanguageResponse, 0, len(card.Languages))
@@ -195,7 +203,12 @@ func HandleUpdateCard(c *gin.Context) {
 	// 15分以内の更新は拒否
 	var card model.UserCard
 	if err := db.DB.Where("user_id = ?", sessionUserID).First(&card).Error; err == nil {
-		if time.Since(card.LastUpdatedAt) < 15*time.Minute {
+		awardHistoryChanged, err := hasAwardHistoryChanged(card)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "表彰履歴の確認に失敗しました"})
+			return
+		}
+		if !awardHistoryChanged && time.Since(card.LastUpdatedAt) < 15*time.Minute {
 			c.JSON(http.StatusTooManyRequests, gin.H{"error": "15分以内にカードを更新することはできません"})
 			return
 		}
@@ -283,6 +296,15 @@ func UpdateUserCardData(user *model.User, accessToken string) error {
 		}
 	}
 
+	awards, err := GetActiveAwards(user.ID)
+	if err != nil {
+		return fmt.Errorf("表彰履歴の取得に失敗しました: %w", err)
+	}
+	awardsSnapshot, err := json.Marshal(awards)
+	if err != nil {
+		return fmt.Errorf("表彰履歴の保存準備に失敗しました: %w", err)
+	}
+
 	// カード情報をDBに保存（upsert）
 	var card model.UserCard
 	result := db.DB.Where("user_id = ?", user.ID).First(&card)
@@ -297,11 +319,16 @@ func UpdateUserCardData(user *model.User, accessToken string) error {
 	card.ActivityScore = activityScore
 	card.CharmScore = charmScore
 	card.LastUpdatedAt = time.Now()
+	card.AwardsSnapshot = string(awardsSnapshot)
 
 	if card.ID == 0 {
-		db.DB.Create(&card)
+		if err := db.DB.Create(&card).Error; err != nil {
+			return fmt.Errorf("カード情報の保存に失敗しました: %w", err)
+		}
 	} else {
-		db.DB.Save(&card)
+		if err := db.DB.Save(&card).Error; err != nil {
+			return fmt.Errorf("カード情報の保存に失敗しました: %w", err)
+		}
 	}
 
 	// 既存の言語データを削除して再作成
@@ -319,6 +346,18 @@ func UpdateUserCardData(user *model.User, accessToken string) error {
 		user.UserName, technicalLevel, activityScore, charmScore, alias)
 
 	return nil
+}
+
+func hasAwardHistoryChanged(card model.UserCard) (bool, error) {
+	awards, err := GetActiveAwards(card.UserID)
+	if err != nil {
+		return false, err
+	}
+	awardsSnapshot, err := json.Marshal(awards)
+	if err != nil {
+		return false, err
+	}
+	return string(awardsSnapshot) != card.AwardsSnapshot, nil
 }
 
 // HandleGetQR はユーザーのカードQRコードを生成する

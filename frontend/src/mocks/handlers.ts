@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import type { Award } from '../types/card';
 
 // QR のサンプル画像（バックエンドと同じ go-qrcode で作った 256×256 の PNG）
 const SAMPLE_QR_PNG_BASE64 =
@@ -29,6 +30,23 @@ let mockAwards = [
     ],
   },
 ];
+
+const getAwardHistory = (userName: string): Award[] =>
+  mockAwards.flatMap((award) =>
+    award.recipients
+      .filter((recipient) => recipient.user_name === userName)
+      .map((recipient) => ({
+        id: award.id,
+        name: award.name,
+        description: award.description,
+        date: award.date,
+        granted_at: recipient.granted_at,
+      })),
+  );
+
+const mockAwardSnapshots = new Map<string, Award[]>(
+  awardUsers.map((user) => [user.user_name, getAwardHistory(user.user_name)]),
+);
 
 export const handlers = [
   http.get('/api/v1/cards/:user_name', ({ params }) => {
@@ -74,17 +92,7 @@ export const handlers = [
         activity_score: 85,
         charm_score: 70,
       },
-      awards: mockAwards.flatMap((award) =>
-        award.recipients
-          .filter((recipient) => recipient.user_name === String(user_name))
-          .map((recipient) => ({
-            id: award.id,
-            name: award.name,
-            description: award.description,
-            date: award.date,
-            granted_at: recipient.granted_at,
-          })),
-      ),
+      awards: mockAwardSnapshots.get(String(user_name)) ?? [],
     });
   }),
 
@@ -95,8 +103,13 @@ export const handlers = [
       setTimeout(resolve, (Math.random() * (15 - 10) + 10) * 1000),
     );
 
+    const status = id === '1234567890';
+    if (status) {
+      mockAwardSnapshots.set('tech-taro', getAwardHistory('tech-taro'));
+    }
+
     return HttpResponse.json({
-      status: id === '1234567890',
+      status,
     });
   }),
 
@@ -114,7 +127,7 @@ export const handlers = [
   http.get('/api/v1/auth/me', () => {
     return HttpResponse.json({
       id: '1234567890',
-      user_name: 'user_name',
+      user_name: 'tech-taro',
       avatar_url: 'https://avatars.githubusercontent.com/t/16250516?s=116&v=4',
     });
   }),

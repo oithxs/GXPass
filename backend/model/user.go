@@ -34,6 +34,15 @@ type UserCard struct {
 	CharmScore     int            `json:"charm_score"`      // 魅力指数 (0-100)
 	LastUpdatedAt  time.Time      `json:"last_updated_at"`
 	Languages      []UserLanguage `gorm:"foreignKey:CardID" json:"languages"`
+	AwardsSnapshot string         `gorm:"type:text" json:"-"`
+}
+
+type AwardHistory struct {
+	ID          uint      `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Date        string    `json:"date"`
+	GrantedAt   time.Time `json:"granted_at"`
 }
 
 // UserLanguage はユーザーの使用言語情報
