@@ -92,7 +92,24 @@ docker compose up --build -d
 docker compose logs -f
 ```
 
-## 3. 停止する
+## 3. 表彰管理者を追加・削除する
+
+管理者にするユーザーは、先にGX-Passへ一度ログインしてください。backend コンテナへ入ります。
+
+```sh
+docker compose exec -it backend sh
+```
+
+コンテナ内でGitHubユーザー名を指定して追加・削除します。
+
+```sh
+./main admin add YOUR_GITHUB_USERNAME
+./main admin remove YOUR_GITHUB_USERNAME
+```
+
+`YOUR_GITHUB_USERNAME` は対象ユーザーのGitHubユーザー名に置き換えてください。操作後は `exit` でコンテナを抜けます。管理者グループのユーザーだけが `/admin/awards` の表彰管理機能を利用できます。
+
+## 4. 停止する
 
 ```sh
 docker compose down

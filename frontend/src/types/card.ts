@@ -36,8 +36,18 @@ export interface CardInfo {
   charm_score: number;
 }
 
+// 表彰履歴
+export interface Award {
+  id: number;
+  name: string;
+  description: string;
+  date: string;
+  granted_at: string;
+}
+
 // 全体レスポンス
 export interface CardResponse {
   user_info: UserInfo;
   card_info?: CardInfo;
+  awards: Award[];
 }

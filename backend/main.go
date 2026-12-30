@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
@@ -19,6 +20,16 @@ func main() {
 	// データベースを初期化
 	db.InitDB()
 
+	if len(os.Args) > 1 {
+		if os.Args[1] != "admin" {
+			log.Fatal("usage: go run . admin <add|remove> <github-user-name>")
+		}
+		if err := handler.RunAdminCommand(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	// Ginルーターを作成
 	r := gin.Default()
 
@@ -27,11 +38,11 @@ func main() {
 	isSecure := config.GetEnv("COOKIE_SECURE", "true") == "true"
 
 	store.Options(sessions.Options{
-		Path:		"/",
-		MaxAge: 	60 * 60 * 24 * 7,
-		HttpOnly:	true,
-		SameSite:	http.SameSiteLaxMode,
-		Secure:		isSecure,
+		Path:     "/",
+		MaxAge:   60 * 60 * 24 * 7,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   isSecure,
 	})
 
 	r.Use(sessions.Sessions("session", store))
@@ -54,6 +65,18 @@ func main() {
 		cards.GET("/:user_name", handler.HandleGetCard)
 		cards.POST("/:id/update", handler.AuthRequired(), handler.SelfOnly(), handler.HandleUpdateCard)
 		cards.GET("/:user_name/qr", handler.HandleGetQR)
+	}
+
+	// 表彰管理ルート
+	admin := r.Group("/api/v1/admin", handler.AuthRequired(), handler.AdminRequired())
+	{
+		admin.GET("/awards", handler.HandleListAwards)
+		admin.POST("/awards", handler.HandleCreateAward)
+		admin.PUT("/awards/:id", handler.HandleUpdateAward)
+		admin.DELETE("/awards/:id", handler.HandleDeleteAward)
+		admin.GET("/users", handler.HandleListAwardUsers)
+		admin.POST("/awards/:id/users/:user_id", handler.HandleGrantAward)
+		admin.DELETE("/awards/:id/users/:user_id", handler.HandleRevokeAward)
 	}
 
 	// サーバーを起動

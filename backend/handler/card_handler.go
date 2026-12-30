@@ -18,8 +18,9 @@ import (
 
 // CardResponse はカードAPIのレスポンス
 type CardResponse struct {
-	UserInfo *UserInfoResponse `json:"user_info"`
-	CardInfo *CardInfoResponse `json:"card_info,omitempty"`
+	UserInfo *UserInfoResponse        `json:"user_info"`
+	CardInfo *CardInfoResponse        `json:"card_info,omitempty"`
+	Awards   []awardedHistoryResponse `json:"awards"`
 }
 
 // UserInfoResponse はユーザー情報レスポンス
@@ -117,7 +118,15 @@ func HandleGetCard(c *gin.Context) {
 			IsSelf:         isSelf,
 			IsUpdate:       isUpdate,
 		},
+		Awards: []awardedHistoryResponse{},
 	}
+
+	awards, err := GetActiveAwards(user.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "表彰履歴の取得に失敗しました"})
+		return
+	}
+	resp.Awards = awards
 
 	if cardFound {
 		languages := make([]LanguageResponse, 0, len(card.Languages))

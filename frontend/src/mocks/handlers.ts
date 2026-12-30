@@ -4,6 +4,32 @@ import { http, HttpResponse } from 'msw';
 const SAMPLE_QR_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQMAAABmvDolAAAABlBMVEX///8AAABVwtN+AAAB/ElEQVR42uyZMRKjMAxFP+PCpY/go/hmQG7GUXwEly48/B3JTgK7qbZCDGqSkNdo/PUlGTzxxBP/FwtJ1rg58sWSgLgjyDPeCwAwVaAF7r4kVgBhG3/YASS/isSiGTtmAchsEIh0BRO5Nc/dMEBy9QUNcb0loJqMbMBSAce8tB+ivTow/KGFPPuSXI2v9tNALg30iHI8UHvLU/th6RcHFiC9JKmQpxrEH2YniR9P8w6AK5h9Tq0fLHye1UsyTAHkJj9Vmkj6pEitraYABK6IlA9foOOBqpSWAGmjvaO+vVr9oR5q6xYAVZMg8zwMhCUdNGkCWFwRf9AmVJFcVZXyoEkLAIC0+qwqFM5z4DAFOBmmRx0FmeXYwrbjm+YtgGVoUs1cliB0M6cpQHLTiTvkpQbZ6HYgTWcDuT7QwiaNlUU3UR0PdC+lJUAOS4xB01R/mFrYPiK8DSDnJ+UEzL0lydejaC0AvbFmuAII4LMU2NFATABaS1Hs+9NYZQH6itYCsKi95eQo24H4g8TRq28BvHc9nR8C0eW5+wxLwGfvRuTJH1ZTQL88TC3wpX0oviTN095tAOj3UZtefPTtgH+t1fcBpAF/1ge99D25vRlABjjR5PCHQ2WZAIYm3y8Muj/gX9FeG3i/ASnjBleV9+MK1DbwxBNPnONPAAAA//9V/nFRTdq2iwAAAABJRU5ErkJggg==';
 
+const awardUsers = [
+  { id: 1, user_name: 'tech-taro', display_name: 'テック太郎' },
+  { id: 2, user_name: 'dev-hana', display_name: '開発花子' },
+  { id: 3, user_name: 'sample-user', display_name: 'サンプルユーザー' },
+];
+
+let mockAwards = [
+  {
+    id: 1,
+    name: 'ハッカソン優秀賞',
+    description: '年次ハッカソンで優れた貢献をしたことを表彰します。',
+    date: '2026-04-01',
+    created_at: '2026-04-01T10:00:00Z',
+    updated_at: '2026-04-01T10:00:00Z',
+    recipients: [
+      {
+        id: 1,
+        user_id: 1,
+        user_name: 'tech-taro',
+        display_name: 'テック太郎',
+        granted_at: '2026-04-01T10:00:00Z',
+      },
+    ],
+  },
+];
+
 export const handlers = [
   http.get('/api/v1/cards/:user_name', ({ params }) => {
     const { user_name } = params;
@@ -13,11 +39,11 @@ export const handlers = [
         avatar_url:
           'https://avatars.githubusercontent.com/t/16250516?s=116&v=4',
         user_name: String(user_name),
-        display_name: 'Tech Taro',
+        display_name: 'テック太郎',
         github_joined_at: '2020-01-01',
         bio: 'サンプルテキスト',
-        company: 'Tech Company',
-        location: 'Tokyo, Japan',
+        company: 'テック企業',
+        location: '日本、東京都',
         website: 'https://example.com',
         social_accounts: [
           { url: 'https://twitter.example.com/tech_taro' },
@@ -48,6 +74,17 @@ export const handlers = [
         activity_score: 85,
         charm_score: 70,
       },
+      awards: mockAwards.flatMap((award) =>
+        award.recipients
+          .filter((recipient) => recipient.user_name === String(user_name))
+          .map((recipient) => ({
+            id: award.id,
+            name: award.name,
+            description: award.description,
+            date: award.date,
+            granted_at: recipient.granted_at,
+          })),
+      ),
     });
   }),
 
@@ -66,7 +103,9 @@ export const handlers = [
   // 本物の API（HandleGetQR）と同じく、QR を PNG 画像で返す
   // （https://gxpass.example.com/cards/tech-taro/ を読み取れるサンプル）
   http.get('/api/v1/cards/:user_name/qr', () => {
-    const png = Uint8Array.from(atob(SAMPLE_QR_PNG_BASE64), (c) => c.charCodeAt(0));
+    const png = Uint8Array.from(atob(SAMPLE_QR_PNG_BASE64), (c) =>
+      c.charCodeAt(0),
+    );
     return new HttpResponse(png, {
       headers: { 'Content-Type': 'image/png' },
     });
@@ -78,5 +117,90 @@ export const handlers = [
       user_name: 'user_name',
       avatar_url: 'https://avatars.githubusercontent.com/t/16250516?s=116&v=4',
     });
+  }),
+
+  http.get('/api/v1/admin/awards', () => {
+    return HttpResponse.json({ awards: mockAwards });
+  }),
+
+  http.post('/api/v1/admin/awards', async ({ request }) => {
+    const body = (await request.json()) as {
+      name: string;
+      description: string;
+      date: string;
+    };
+    const now = new Date().toISOString();
+    const award = {
+      id: Math.max(0, ...mockAwards.map((item) => item.id)) + 1,
+      ...body,
+      created_at: now,
+      updated_at: now,
+      recipients: [],
+    };
+    mockAwards = [...mockAwards, award];
+    return HttpResponse.json(award, { status: 201 });
+  }),
+
+  http.put('/api/v1/admin/awards/:id', async ({ params, request }) => {
+    const awardID = Number(params.id);
+    const body = (await request.json()) as {
+      name: string;
+      description: string;
+      date: string;
+    };
+    const award = mockAwards.find((item) => item.id === awardID);
+    if (!award)
+      return HttpResponse.json({ error: '表彰が見つかりません' }, { status: 404 });
+    mockAwards = mockAwards.map((item) =>
+      item.id === awardID
+        ? { ...item, ...body, updated_at: new Date().toISOString() }
+        : item,
+    );
+    return HttpResponse.json({ status: true });
+  }),
+
+  http.delete('/api/v1/admin/awards/:id', ({ params }) => {
+    const awardID = Number(params.id);
+    mockAwards = mockAwards.filter((item) => item.id !== awardID);
+    return HttpResponse.json({ status: true });
+  }),
+
+  http.get('/api/v1/admin/users', () => {
+    return HttpResponse.json({ users: awardUsers });
+  }),
+
+  http.post('/api/v1/admin/awards/:id/users/:user_id', ({ params }) => {
+    const awardID = Number(params.id);
+    const userID = Number(params.user_id);
+    const award = mockAwards.find((item) => item.id === awardID);
+    const user = awardUsers.find((item) => item.id === userID);
+    if (!award || !user)
+      return HttpResponse.json({ error: '表彰枠またはユーザーが見つかりません' }, { status: 404 });
+    if (award.recipients.some((recipient) => recipient.user_id === userID)) {
+      return HttpResponse.json(
+        { error: 'このユーザーには既に表彰が付与されています' },
+        { status: 409 },
+      );
+    }
+    award.recipients.push({
+      id: Math.max(0, ...award.recipients.map((item) => item.id)) + 1,
+      user_id: user.id,
+      user_name: user.user_name,
+      display_name: user.display_name,
+      granted_at: new Date().toISOString(),
+    });
+    return HttpResponse.json({ status: true });
+  }),
+
+  http.delete('/api/v1/admin/awards/:id/users/:user_id', ({ params }) => {
+    const awardID = Number(params.id);
+    const userID = Number(params.user_id);
+    const award = mockAwards.find((item) => item.id === awardID);
+    if (!award)
+      return HttpResponse.json({ error: '表彰が見つかりません' }, { status: 404 });
+    award.recipients = award.recipients.filter(
+      (item) => item.user_id !== userID,
+    );
+    return HttpResponse.json({ status: true });
   }),
 ];

@@ -44,6 +44,43 @@ type UserLanguage struct {
 	CharCount int64  `json:"char_count"` // その言語のバイト数
 }
 
+// AdminGroup は管理者グループを保持するモデル
+type AdminGroup struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	Name      string `gorm:"size:100;uniqueIndex;not null" json:"name"`
+	CreatedAt time.Time
+}
+
+// AdminGroupMember は管理者グループの所属ユーザーを保持するモデル
+type AdminGroupMember struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	AdminGroupID uint      `gorm:"uniqueIndex:idx_admin_group_member;not null" json:"admin_group_id"`
+	UserID       uint      `gorm:"uniqueIndex:idx_admin_group_member;not null" json:"user_id"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+// AwardSlot は管理者が事前に作成する表彰枠
+type AwardSlot struct {
+	ID          uint              `gorm:"primaryKey" json:"id"`
+	Name        string            `gorm:"size:255;not null" json:"name"`
+	Description string            `gorm:"type:text" json:"description"`
+	Date        string            `gorm:"type:date" json:"date"`
+	CreatedAt   time.Time         `json:"created_at"`
+	UpdatedAt   time.Time         `json:"updated_at"`
+	Assignments []AwardAssignment `gorm:"foreignKey:AwardSlotID" json:"assignments,omitempty"`
+}
+
+// AwardAssignment はユーザーへの表彰付与・取り消し履歴
+type AwardAssignment struct {
+	ID          uint       `gorm:"primaryKey" json:"id"`
+	AwardSlotID uint       `gorm:"uniqueIndex:idx_award_assignment;not null" json:"award_slot_id"`
+	AwardSlot   AwardSlot  `gorm:"foreignKey:AwardSlotID" json:"-"`
+	UserID      uint       `gorm:"uniqueIndex:idx_award_assignment;not null" json:"user_id"`
+	User        User       `gorm:"foreignKey:UserID" json:"user,omitempty"`
+	GrantedAt   time.Time  `json:"granted_at"`
+	RevokedAt   *time.Time `json:"revoked_at"`
+}
+
 // SocialAccount はGitHubのソーシャルアカウント情報（DBには保存せずAPI経由で取得）
 type SocialAccount struct {
 	Provider string `json:"provider"`

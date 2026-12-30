@@ -5,6 +5,7 @@ import Card from './pages/Card/Card';
 import Update from './pages/Update/Update';
 import Terms from './pages/Terms/Terms';
 import Privacy from './pages/Privacy/Privacy';
+import AdminAwards from './pages/AdminAwards/AdminAwards';
 
 function App() {
   return (
@@ -24,6 +25,9 @@ function App() {
 
       {/* プライバシーポリシーページ：/privacy */}
       <Route path="/privacy" element={<Privacy />} />
+
+      {/* 表彰管理ページ（API側で管理者権限を確認） */}
+      <Route path="/admin/awards" element={<AdminAwards />} />
     </Routes>
   );
 }

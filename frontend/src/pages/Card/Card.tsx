@@ -6,6 +6,7 @@ import Section2 from '../../components/Section/Section2/Section2';
 import Section3 from '../../components/Section/Section3/Section3';
 import Section4 from '../../components/Section/Section4/Section4';
 import Section5 from '../../components/Section/Section5/Section5';
+import Section6 from '../../components/Section/Section6/Section6';
 import BusinessCardModal from '../../components/BusinessCard/BusinessCardModal/BusinessCardModal';
 import { useParams, useNavigate } from 'react-router-dom';
 
@@ -64,6 +65,7 @@ const Card = () => {
               <Section5 languageSkills={cardInfo.card_info.languages} />
             </>
           )}
+          <Section6 awards={cardInfo.awards ?? []} />
           {!cardInfo.card_info && cardInfo.user_info.is_self && (
             <div style={{ textAlign: 'center', marginTop: '20px' }}>
               <p>カード情報がまだありません。下のボタンから作成しましょう！</p>
