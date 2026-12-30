@@ -1,6 +1,6 @@
 import type { CardFace, CardItemKey } from '../../types/businessCard';
 export const CARD_ITEMS: readonly { key: CardItemKey; label: string; face: CardFace }[] = [
-  { key: 'title', label: '称号', face: 'front' },
+  { key: 'title', label: 'Badge', face: 'front' },
   { key: 'level', label: 'LV', face: 'front' },
   { key: 'history', label: 'エンジニア歴', face: 'front' },
   { key: 'languages', label: '得意言語', face: 'front' },

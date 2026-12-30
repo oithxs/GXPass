@@ -23,7 +23,7 @@ const BusinessCardModal = () => {
           checked={settings.visibility.title}
           onChange={() => toggleItem('title')}
         />
-        称号
+        Badge
       </label>
     </>
   );
@@ -49,5 +49,5 @@ const BusinessCardModal = () => {
 ## 注意点
 
 - `toggleItem` は、どの項目がどちらの面にあるかを `components/BusinessCard/cardItems.ts` の `CARD_ITEMS` で判断します。項目を増やすときは、`CardItemKey` と `CARD_ITEMS` の両方に足してください。
-- データがない項目（例：カード情報がまだないユーザーの称号）も `visibility` は `true` のままです。チェックできるかどうかは `utils/businessCardData.ts` の `getAvailability` で判断します。
+- データがない項目（例：カード情報がまだないユーザーのBadge）も `visibility` は `true` のままです。チェックできるかどうかは `utils/businessCardData.ts` の `getAvailability` で判断します。
 - 設定は保存しません。画面を閉じると初期値に戻ります。

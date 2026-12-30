@@ -26,7 +26,7 @@ function App() {
       {/* プライバシーポリシーページ：/privacy */}
       <Route path="/privacy" element={<Privacy />} />
 
-      {/* 表彰管理ページ（API側で管理者権限を確認） */}
+      {/* バッジ管理ページ（API側で管理者権限を確認） */}
       <Route path="/admin/awards" element={<AdminAwards />} />
     </Routes>
   );

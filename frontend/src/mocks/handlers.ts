@@ -15,7 +15,7 @@ let mockAwards = [
   {
     id: 1,
     name: 'ハッカソン優秀賞',
-    description: '年次ハッカソンで優れた貢献を称号として授与します。',
+    description: '年次ハッカソンで優れた貢献をバッジとして授与します。',
     date: '2026-04-01',
     created_at: '2026-04-01T10:00:00Z',
     updated_at: '2026-04-01T10:00:00Z',
@@ -163,7 +163,7 @@ export const handlers = [
     };
     const award = mockAwards.find((item) => item.id === awardID);
     if (!award)
-      return HttpResponse.json({ error: '称号が見つかりません' }, { status: 404 });
+      return HttpResponse.json({ error: 'バッジが見つかりません' }, { status: 404 });
     mockAwards = mockAwards.map((item) =>
       item.id === awardID
         ? { ...item, ...body, updated_at: new Date().toISOString() }
@@ -188,10 +188,10 @@ export const handlers = [
     const award = mockAwards.find((item) => item.id === awardID);
     const user = awardUsers.find((item) => item.id === userID);
     if (!award || !user)
-      return HttpResponse.json({ error: '称号枠またはユーザーが見つかりません' }, { status: 404 });
+      return HttpResponse.json({ error: 'バッジ枠またはユーザーが見つかりません' }, { status: 404 });
     if (award.recipients.some((recipient) => recipient.user_id === userID)) {
       return HttpResponse.json(
-        { error: 'このユーザーには既に称号が付与されています' },
+        { error: 'このユーザーには既にバッジが付与されています' },
         { status: 409 },
       );
     }
@@ -210,7 +210,7 @@ export const handlers = [
     const userID = Number(params.user_id);
     const award = mockAwards.find((item) => item.id === awardID);
     if (!award)
-      return HttpResponse.json({ error: '称号が見つかりません' }, { status: 404 });
+      return HttpResponse.json({ error: 'バッジが見つかりません' }, { status: 404 });
     award.recipients = award.recipients.filter(
       (item) => item.user_id !== userID,
     );
