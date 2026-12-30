@@ -33,7 +33,7 @@ const createMockFetcher = (
     const path = String(input);
     const method = init?.method ?? 'GET';
     if (status !== 200)
-      return json({ error: '表彰管理の権限がありません' }, status);
+      return json({ error: '称号管理の権限がありません' }, status);
     if (path.endsWith('/admin/users')) return json({ users });
     if (path.endsWith('/admin/awards') && method === 'GET')
       return json({ awards });

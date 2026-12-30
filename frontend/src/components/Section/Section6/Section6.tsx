@@ -27,7 +27,7 @@ const Section6 = ({ awards }: Section6Props) => {
         aria-labelledby="award-history-title"
       >
         <h2 id="award-history-title" className="skills-title">
-          Awards
+          称号 / Badge
         </h2>
         <div className="award-history-list">
           {sortedAwards.map((award) => (
