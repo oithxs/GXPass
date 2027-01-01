@@ -58,7 +58,7 @@ type Story = StoryObj<typeof Playground>;
 export const Default: Story = {};
 
 /* =========================
-   カード情報がまだない（Badge・LV・言語・リンク・所属がない）
+   カード情報がまだない（称号・LV・言語・リンク・所属がない）
 ========================= */
 export const SomeUnavailable: Story = {
   args: {

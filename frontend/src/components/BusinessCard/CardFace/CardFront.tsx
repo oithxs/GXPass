@@ -63,7 +63,7 @@ const CardFront = ({ data, settings, ref, onAvatarError }: CardFrontProps) => {
 
       {showTitle && (
         <div className="bc-title bc-box">
-          <span className="bc-label">Badge</span>
+          <span className="bc-label">称号</span>
           <span className="bc-title-value">{data.title}</span>
         </div>
       )}

@@ -86,9 +86,9 @@ const Section1: React.FC<Section1Props> = ({
               <div className="level">{level}</div>
             </div>
           </div>
-          {/* 5. Badge・スキル更新枠 */}
+          {/* 5. 称号・スキル更新枠 */}
           <div className="box title-box">
-            <div className="title">Badge</div>
+            <div className="title">称号</div>
             <div className="title-neme">{title}</div>
             {is_self && is_update ? (
               <button className="update-btn btn" onClick={onClickUpdate}>

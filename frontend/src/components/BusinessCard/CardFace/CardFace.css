@@ -68,7 +68,7 @@
   box-sizing: border-box;
 }
 
-/* 小さなラベル（「エンジニア名」「Badge」など） */
+/* 小さなラベル（「エンジニア名」「称号」など） */
 .bc-label {
   font-size: 8px;
   letter-spacing: 0.08em;
@@ -87,7 +87,7 @@
   line-height: 1;
 }
 
-/* 角丸の箱（LV・Badge） */
+/* 角丸の箱（LV・称号） */
 .bc-box {
   border: 1.5px solid var(--bc-box-border);
   background: var(--bc-box-bg);

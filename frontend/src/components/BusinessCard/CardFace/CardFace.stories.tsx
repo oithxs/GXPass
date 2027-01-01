@@ -91,7 +91,7 @@ export const SomeItemsHidden: Story = {
 };
 
 /* =========================
-   カード情報がまだないユーザー（Badge・LV・言語なし）
+   カード情報がまだないユーザー（称号・LV・言語なし）
 ========================= */
 export const NoCardInfo: Story = {
   args: {
@@ -109,7 +109,7 @@ export const NoCardInfo: Story = {
 };
 
 /* =========================
-   長い名前・Badge・リンク（はみ出し確認用）
+   長い名前・称号・リンク（はみ出し確認用）
 ========================= */
 export const LongTexts: Story = {
   args: {
