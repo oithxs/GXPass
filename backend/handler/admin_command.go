@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// RunAdminCommand adds or removes a user from the award-manager group.
+// RunAdminCommand adds or removes a user from the badge-manager group.
 func RunAdminCommand(args []string) error {
 	if len(args) != 2 || (args[0] != "add" && args[0] != "remove") {
 		return fmt.Errorf("usage: go run . admin <add|remove> <github-user-name>")
@@ -22,9 +22,9 @@ func RunAdminCommand(args []string) error {
 		return fmt.Errorf("ユーザーの検索に失敗しました: %w", err)
 	}
 	var group model.AdminGroup
-	err := db.DB.Where("name = ?", "award-managers").First(&group).Error
+	err := db.DB.Where("name = ?", "badge-managers").First(&group).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) && args[0] == "add" {
-		group = model.AdminGroup{Name: "award-managers"}
+		group = model.AdminGroup{Name: "badge-managers"}
 		if err := db.DB.Create(&group).Error; err != nil {
 			return fmt.Errorf("管理者グループの作成に失敗しました: %w", err)
 		}
@@ -43,7 +43,7 @@ func RunAdminCommand(args []string) error {
 		if err := db.DB.Create(&model.AdminGroupMember{AdminGroupID: group.ID, UserID: user.ID}).Error; err != nil {
 			return fmt.Errorf("管理者の追加に失敗しました: %w", err)
 		}
-		fmt.Printf("%s を表彰管理者に追加しました\n", user.UserName)
+		fmt.Printf("%s をバッジ管理者に追加しました\n", user.UserName)
 		return nil
 	}
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -56,6 +56,6 @@ func RunAdminCommand(args []string) error {
 	if result.RowsAffected == 0 {
 		return fmt.Errorf("%s は管理者ではありません", user.UserName)
 	}
-	fmt.Printf("%s を表彰管理者から削除しました\n", user.UserName)
+	fmt.Printf("%s をバッジ管理者から削除しました\n", user.UserName)
 	return nil
 }

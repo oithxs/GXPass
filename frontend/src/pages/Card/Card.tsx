@@ -39,7 +39,10 @@ const Card = () => {
             title={cardInfo.card_info?.alias_title || '未取得'}
             level={cardInfo.card_info?.technical_level || 0}
             imageUrl={cardInfo.user_info.avatar_url}
-            updatedDate={cardInfo.card_info?.last_updated_at || cardInfo.user_info.github_joined_at}
+            updatedDate={
+              cardInfo.card_info?.last_updated_at ||
+              cardInfo.user_info.github_joined_at
+            }
             is_self={cardInfo.user_info.is_self}
             is_update={cardInfo.user_info.is_update}
             onClickCard={() => setShowBusinessCard(true)}
@@ -65,7 +68,7 @@ const Card = () => {
               <Section5 languageSkills={cardInfo.card_info.languages} />
             </>
           )}
-          <Section6 awards={cardInfo.awards ?? []} />
+          <Section6 badges={cardInfo.badges ?? []} />
           {!cardInfo.card_info && cardInfo.user_info.is_self && (
             <div style={{ textAlign: 'center', marginTop: '20px' }}>
               <p>カード情報がまだありません。下のボタンから作成しましょう！</p>
@@ -75,7 +78,10 @@ const Card = () => {
       </div>
       {/* 名刺・QR（背景の暗幕もモーダル側で持つ） */}
       {showBusinessCard && (
-        <BusinessCardModal cardResponse={cardInfo} onClose={closeBusinessCard} />
+        <BusinessCardModal
+          cardResponse={cardInfo}
+          onClose={closeBusinessCard}
+        />
       )}
     </>
   );

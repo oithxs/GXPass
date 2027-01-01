@@ -5,7 +5,7 @@ import Card from './pages/Card/Card';
 import Update from './pages/Update/Update';
 import Terms from './pages/Terms/Terms';
 import Privacy from './pages/Privacy/Privacy';
-import AdminAwards from './pages/AdminAwards/AdminAwards';
+import AdminBadges from './pages/AdminBadges/AdminBadges';
 
 function App() {
   return (
@@ -27,7 +27,7 @@ function App() {
       <Route path="/privacy" element={<Privacy />} />
 
       {/* バッジ管理ページ（API側で管理者権限を確認） */}
-      <Route path="/admin/badge" element={<AdminAwards />} />
+      <Route path="/admin/badge" element={<AdminBadges />} />
     </Routes>
   );
 }

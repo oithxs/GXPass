@@ -1,38 +1,38 @@
-.award-history {
+.badge-history {
   padding: 10px;
 }
 
-.award-history-list {
+.badge-history-list {
   display: grid;
   grid-template-columns: 1fr;
   gap: 14px;
 }
 
-.award-history-item {
+.badge-history-item {
   padding: 16px;
   border: 1px solid rgba(255, 255, 255, 0.45);
   background: rgba(0, 0, 0, 0.12);
 }
 
-.award-history-item h3 {
+.badge-history-item h3 {
   margin: 0 0 8px;
   font-size: 19px;
 }
 
-.award-history-item p {
+.badge-history-item p {
   margin: 0;
 }
 
-.award-history-item p + p {
+.badge-history-item p + p {
   margin-top: 6px;
 }
 
-.award-history-date {
+.badge-history-date {
   font-weight: 700;
 }
 
 @media screen and (max-width: 768px) {
-  .award-history-item {
+  .badge-history-item {
     padding: 12px;
   }
 }

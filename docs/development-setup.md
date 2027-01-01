@@ -70,7 +70,7 @@ go run . admin add YOUR_GITHUB_USERNAME
 go run . admin remove YOUR_GITHUB_USERNAME
 ```
 
-`YOUR_GITHUB_USERNAME` は対象ユーザーのGitHubユーザー名に置き換えてください。コンテナを抜けるには `exit` を実行します。`/admin/badge` のバッジ管理画面とその API は `award-managers` グループの所属ユーザーだけが利用できます。
+`YOUR_GITHUB_USERNAME` は対象ユーザーのGitHubユーザー名に置き換えてください。コンテナを抜けるには `exit` を実行します。`/admin/badge` のバッジ管理画面とその API は `badge-managers` グループの所属ユーザーだけが利用できます。
 
 ## Storybook
 

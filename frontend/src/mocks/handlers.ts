@@ -1,17 +1,17 @@
 import { http, HttpResponse } from 'msw';
-import type { Award } from '../types/card';
+import type { Badge } from '../types/card';
 
 // QR のサンプル画像（バックエンドと同じ go-qrcode で作った 256×256 の PNG）
 const SAMPLE_QR_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQMAAABmvDolAAAABlBMVEX///8AAABVwtN+AAAB/ElEQVR42uyZMRKjMAxFP+PCpY/go/hmQG7GUXwEly48/B3JTgK7qbZCDGqSkNdo/PUlGTzxxBP/FwtJ1rg58sWSgLgjyDPeCwAwVaAF7r4kVgBhG3/YASS/isSiGTtmAchsEIh0BRO5Nc/dMEBy9QUNcb0loJqMbMBSAce8tB+ivTow/KGFPPuSXI2v9tNALg30iHI8UHvLU/th6RcHFiC9JKmQpxrEH2YniR9P8w6AK5h9Tq0fLHye1UsyTAHkJj9Vmkj6pEitraYABK6IlA9foOOBqpSWAGmjvaO+vVr9oR5q6xYAVZMg8zwMhCUdNGkCWFwRf9AmVJFcVZXyoEkLAIC0+qwqFM5z4DAFOBmmRx0FmeXYwrbjm+YtgGVoUs1cliB0M6cpQHLTiTvkpQbZ6HYgTWcDuT7QwiaNlUU3UR0PdC+lJUAOS4xB01R/mFrYPiK8DSDnJ+UEzL0lydejaC0AvbFmuAII4LMU2NFATABaS1Hs+9NYZQH6itYCsKi95eQo24H4g8TRq28BvHc9nR8C0eW5+wxLwGfvRuTJH1ZTQL88TC3wpX0oviTN095tAOj3UZtefPTtgH+t1fcBpAF/1ge99D25vRlABjjR5PCHQ2WZAIYm3y8Muj/gX9FeG3i/ASnjBleV9+MK1DbwxBNPnONPAAAA//9V/nFRTdq2iwAAAABJRU5ErkJggg==';
 
-const awardUsers = [
+const badgeUsers = [
   { id: 1, user_name: 'tech-taro', display_name: 'テック太郎' },
   { id: 2, user_name: 'dev-hana', display_name: '開発花子' },
   { id: 3, user_name: 'sample-user', display_name: 'サンプルユーザー' },
 ];
 
-let mockAwards = [
+let mockBadges = [
   {
     id: 1,
     name: 'ハッカソン優秀賞',
@@ -31,21 +31,21 @@ let mockAwards = [
   },
 ];
 
-const getAwardHistory = (userName: string): Award[] =>
-  mockAwards.flatMap((award) =>
-    award.recipients
+const getBadgeHistory = (userName: string): Badge[] =>
+  mockBadges.flatMap((badge) =>
+    badge.recipients
       .filter((recipient) => recipient.user_name === userName)
       .map((recipient) => ({
-        id: award.id,
-        name: award.name,
-        description: award.description,
-        date: award.date,
+        id: badge.id,
+        name: badge.name,
+        description: badge.description,
+        date: badge.date,
         granted_at: recipient.granted_at,
       })),
   );
 
-const mockAwardSnapshots = new Map<string, Award[]>(
-  awardUsers.map((user) => [user.user_name, getAwardHistory(user.user_name)]),
+const mockBadgeSnapshots = new Map<string, Badge[]>(
+  badgeUsers.map((user) => [user.user_name, getBadgeHistory(user.user_name)]),
 );
 
 export const handlers = [
@@ -92,7 +92,7 @@ export const handlers = [
         activity_score: 85,
         charm_score: 70,
       },
-      awards: mockAwardSnapshots.get(String(user_name)) ?? [],
+      badges: mockBadgeSnapshots.get(String(user_name)) ?? [],
     });
   }),
 
@@ -105,7 +105,7 @@ export const handlers = [
 
     const status = id === '1234567890';
     if (status) {
-      mockAwardSnapshots.set('tech-taro', getAwardHistory('tech-taro'));
+      mockBadgeSnapshots.set('tech-taro', getBadgeHistory('tech-taro'));
     }
 
     return HttpResponse.json({
@@ -132,71 +132,77 @@ export const handlers = [
     });
   }),
 
-  http.get('/api/v1/admin/awards', () => {
-    return HttpResponse.json({ awards: mockAwards });
+  http.get('/api/v1/admin/badges', () => {
+    return HttpResponse.json({ badges: mockBadges });
   }),
 
-  http.post('/api/v1/admin/awards', async ({ request }) => {
+  http.post('/api/v1/admin/badges', async ({ request }) => {
     const body = (await request.json()) as {
       name: string;
       description: string;
       date: string;
     };
     const now = new Date().toISOString();
-    const award = {
-      id: Math.max(0, ...mockAwards.map((item) => item.id)) + 1,
+    const badge = {
+      id: Math.max(0, ...mockBadges.map((item) => item.id)) + 1,
       ...body,
       created_at: now,
       updated_at: now,
       recipients: [],
     };
-    mockAwards = [...mockAwards, award];
-    return HttpResponse.json(award, { status: 201 });
+    mockBadges = [...mockBadges, badge];
+    return HttpResponse.json(badge, { status: 201 });
   }),
 
-  http.put('/api/v1/admin/awards/:id', async ({ params, request }) => {
-    const awardID = Number(params.id);
+  http.put('/api/v1/admin/badges/:id', async ({ params, request }) => {
+    const badgeID = Number(params.id);
     const body = (await request.json()) as {
       name: string;
       description: string;
       date: string;
     };
-    const award = mockAwards.find((item) => item.id === awardID);
-    if (!award)
-      return HttpResponse.json({ error: 'バッジが見つかりません' }, { status: 404 });
-    mockAwards = mockAwards.map((item) =>
-      item.id === awardID
+    const badge = mockBadges.find((item) => item.id === badgeID);
+    if (!badge)
+      return HttpResponse.json(
+        { error: 'バッジが見つかりません' },
+        { status: 404 },
+      );
+    mockBadges = mockBadges.map((item) =>
+      item.id === badgeID
         ? { ...item, ...body, updated_at: new Date().toISOString() }
         : item,
     );
     return HttpResponse.json({ status: true });
   }),
 
-  http.delete('/api/v1/admin/awards/:id', ({ params }) => {
-    const awardID = Number(params.id);
-    mockAwards = mockAwards.filter((item) => item.id !== awardID);
+  http.delete('/api/v1/admin/badges/:id', ({ params }) => {
+    const badgeID = Number(params.id);
+    mockBadges = mockBadges.filter((item) => item.id !== badgeID);
     return HttpResponse.json({ status: true });
   }),
 
   http.get('/api/v1/admin/users', () => {
-    return HttpResponse.json({ users: awardUsers });
+    return HttpResponse.json({ users: badgeUsers });
   }),
 
-  http.post('/api/v1/admin/awards/:id/users/:user_id', ({ params }) => {
-    const awardID = Number(params.id);
+  http.post('/api/v1/admin/badges/:id/users/:user_id', ({ params }) => {
+    const badgeID = Number(params.id);
     const userID = Number(params.user_id);
-    const award = mockAwards.find((item) => item.id === awardID);
-    const user = awardUsers.find((item) => item.id === userID);
-    if (!award || !user)
-      return HttpResponse.json({ error: 'バッジ枠またはユーザーが見つかりません' }, { status: 404 });
-    if (award.recipients.some((recipient) => recipient.user_id === userID)) {
+    const badge = mockBadges.find((item) => item.id === badgeID);
+    const user = badgeUsers.find((item) => item.id === userID);
+    if (!badge || !user)
+      return HttpResponse.json(
+        { error: 'バッジ枠またはユーザーが見つかりません' },
+        { status: 404 },
+      );
+    if (badge.recipients.some((recipient) => recipient.user_id === userID)) {
       return HttpResponse.json(
         { error: 'このユーザーには既にバッジが付与されています' },
         { status: 409 },
       );
     }
-    award.recipients.push({
-      id: Math.max(0, ...award.recipients.map((item) => item.id)) + 1,
+    badge.recipients.push({
+      id: Math.max(0, ...badge.recipients.map((item) => item.id)) + 1,
       user_id: user.id,
       user_name: user.user_name,
       display_name: user.display_name,
@@ -205,13 +211,16 @@ export const handlers = [
     return HttpResponse.json({ status: true });
   }),
 
-  http.delete('/api/v1/admin/awards/:id/users/:user_id', ({ params }) => {
-    const awardID = Number(params.id);
+  http.delete('/api/v1/admin/badges/:id/users/:user_id', ({ params }) => {
+    const badgeID = Number(params.id);
     const userID = Number(params.user_id);
-    const award = mockAwards.find((item) => item.id === awardID);
-    if (!award)
-      return HttpResponse.json({ error: 'バッジが見つかりません' }, { status: 404 });
-    award.recipients = award.recipients.filter(
+    const badge = mockBadges.find((item) => item.id === badgeID);
+    if (!badge)
+      return HttpResponse.json(
+        { error: 'バッジが見つかりません' },
+        { status: 404 },
+      );
+    badge.recipients = badge.recipients.filter(
       (item) => item.user_id !== userID,
     );
     return HttpResponse.json({ status: true });

@@ -1,7 +1,7 @@
 import Section6 from './Section6';
-import type { Award } from '../../../types/card';
+import type { Badge } from '../../../types/card';
 
-const awards: Award[] = [
+const badges: Badge[] = [
   {
     id: 2,
     name: 'Community Contribution',
@@ -11,7 +11,7 @@ const awards: Award[] = [
   },
   {
     id: 1,
-    name: 'Hackathon Excellence Award',
+    name: 'Hackathon Excellence Badge',
     description: 'Outstanding contribution to the annual hackathon.',
     date: '2026-04-01',
     granted_at: '2026-04-01T10:00:00Z',
@@ -23,5 +23,5 @@ export default {
   component: Section6,
 };
 
-export const WithAwards = () => <Section6 awards={awards} />;
-export const Empty = () => <Section6 awards={[]} />;
+export const WithBadges = () => <Section6 badges={badges} />;
+export const Empty = () => <Section6 badges={[]} />;

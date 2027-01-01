@@ -21,7 +21,7 @@ import (
 type CardResponse struct {
 	UserInfo *UserInfoResponse    `json:"user_info"`
 	CardInfo *CardInfoResponse    `json:"card_info,omitempty"`
-	Awards   []model.AwardHistory `json:"awards"`
+	Badges   []model.BadgeHistory `json:"badges"`
 }
 
 // UserInfoResponse はユーザー情報レスポンス
@@ -81,7 +81,7 @@ func HandleGetCard(c *gin.Context) {
 	// カード情報を検索
 	var card model.UserCard
 	cardFound := false
-	awardHistoryChanged := false
+	badgeHistoryChanged := false
 	if err := db.DB.Where("user_id = ?", user.ID).Preload("Languages").First(&card).Error; err == nil {
 		cardFound = true
 		// キャッシュ切れチェック（カードがある場合のみ）
@@ -89,9 +89,9 @@ func HandleGetCard(c *gin.Context) {
 			// ここでは isUpdate フラグを立てるだけで、エラーにはしない
 		}
 		var err error
-		awardHistoryChanged, err = hasAwardHistoryChanged(card)
+		badgeHistoryChanged, err = hasBadgeHistoryChanged(card)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "表彰履歴の確認に失敗しました"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "バッジ履歴の確認に失敗しました"})
 			return
 		}
 	}
@@ -108,7 +108,7 @@ func HandleGetCard(c *gin.Context) {
 
 	// 更新可能か
 	isUpdate := false
-	if !cardFound || awardHistoryChanged || time.Since(card.LastUpdatedAt) > 15*time.Minute {
+	if !cardFound || badgeHistoryChanged || time.Since(card.LastUpdatedAt) > 15*time.Minute {
 		isUpdate = true
 	}
 
@@ -126,12 +126,12 @@ func HandleGetCard(c *gin.Context) {
 			IsSelf:         isSelf,
 			IsUpdate:       isUpdate,
 		},
-		Awards: []model.AwardHistory{},
+		Badges: []model.BadgeHistory{},
 	}
 
-	if cardFound && card.AwardsSnapshot != "" {
-		if err := json.Unmarshal([]byte(card.AwardsSnapshot), &resp.Awards); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "表彰履歴の読み込みに失敗しました"})
+	if cardFound && card.BadgesSnapshot != "" {
+		if err := json.Unmarshal([]byte(card.BadgesSnapshot), &resp.Badges); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "バッジ履歴の読み込みに失敗しました"})
 			return
 		}
 	}
@@ -203,12 +203,12 @@ func HandleUpdateCard(c *gin.Context) {
 	// 15分以内の更新は拒否
 	var card model.UserCard
 	if err := db.DB.Where("user_id = ?", sessionUserID).First(&card).Error; err == nil {
-		awardHistoryChanged, err := hasAwardHistoryChanged(card)
+		badgeHistoryChanged, err := hasBadgeHistoryChanged(card)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "表彰履歴の確認に失敗しました"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "バッジ履歴の確認に失敗しました"})
 			return
 		}
-		if !awardHistoryChanged && time.Since(card.LastUpdatedAt) < 15*time.Minute {
+		if !badgeHistoryChanged && time.Since(card.LastUpdatedAt) < 15*time.Minute {
 			c.JSON(http.StatusTooManyRequests, gin.H{"error": "15分以内にカードを更新することはできません"})
 			return
 		}
@@ -296,13 +296,13 @@ func UpdateUserCardData(user *model.User, accessToken string) error {
 		}
 	}
 
-	awards, err := GetActiveAwards(user.ID)
+	badges, err := GetActiveBadges(user.ID)
 	if err != nil {
-		return fmt.Errorf("表彰履歴の取得に失敗しました: %w", err)
+		return fmt.Errorf("バッジ履歴の取得に失敗しました: %w", err)
 	}
-	awardsSnapshot, err := json.Marshal(awards)
+	badgesSnapshot, err := json.Marshal(badges)
 	if err != nil {
-		return fmt.Errorf("表彰履歴の保存準備に失敗しました: %w", err)
+		return fmt.Errorf("バッジ履歴の保存準備に失敗しました: %w", err)
 	}
 
 	// カード情報をDBに保存（upsert）
@@ -319,7 +319,7 @@ func UpdateUserCardData(user *model.User, accessToken string) error {
 	card.ActivityScore = activityScore
 	card.CharmScore = charmScore
 	card.LastUpdatedAt = time.Now()
-	card.AwardsSnapshot = string(awardsSnapshot)
+	card.BadgesSnapshot = string(badgesSnapshot)
 
 	if card.ID == 0 {
 		if err := db.DB.Create(&card).Error; err != nil {
@@ -348,16 +348,16 @@ func UpdateUserCardData(user *model.User, accessToken string) error {
 	return nil
 }
 
-func hasAwardHistoryChanged(card model.UserCard) (bool, error) {
-	awards, err := GetActiveAwards(card.UserID)
+func hasBadgeHistoryChanged(card model.UserCard) (bool, error) {
+	badges, err := GetActiveBadges(card.UserID)
 	if err != nil {
 		return false, err
 	}
-	awardsSnapshot, err := json.Marshal(awards)
+	badgesSnapshot, err := json.Marshal(badges)
 	if err != nil {
 		return false, err
 	}
-	return string(awardsSnapshot) != card.AwardsSnapshot, nil
+	return string(badgesSnapshot) != card.BadgesSnapshot, nil
 }
 
 // HandleGetQR はユーザーのカードQRコードを生成する

@@ -1,16 +1,16 @@
 import BoxFrame from '../../BoxFrame/BoxFrame';
-import type { Award } from '../../../types/card';
+import type { Badge } from '../../../types/card';
 import '../Section5/Section5.css';
 import './Section6.css';
 
 type Section6Props = {
-  awards: Award[];
+  badges: Badge[];
 };
 
-const Section6 = ({ awards }: Section6Props) => {
-  if (awards.length === 0) return null;
+const Section6 = ({ badges }: Section6Props) => {
+  if (badges.length === 0) return null;
 
-  const sortedAwards = [...awards].sort((a, b) => {
+  const sortedBadges = [...badges].sort((a, b) => {
     const dateA = a.date.slice(0, 10);
     const dateB = b.date.slice(0, 10);
     if (dateA !== dateB) return dateA < dateB ? 1 : -1;
@@ -23,27 +23,27 @@ const Section6 = ({ awards }: Section6Props) => {
   return (
     <BoxFrame>
       <section
-        className="skills award-history"
-        aria-labelledby="award-history-title"
+        className="skills badge-history"
+        aria-labelledby="badge-history-title"
       >
-        <h2 id="award-history-title" className="skills-title">
+        <h2 id="badge-history-title" className="skills-title">
           Badge
         </h2>
-        <div className="award-history-list">
-          {sortedAwards.map((award) => (
+        <div className="badge-history-list">
+          {sortedBadges.map((badge) => (
             <article
-              className="award-history-item"
-              key={`${award.id}-${award.granted_at}`}
+              className="badge-history-item"
+              key={`${badge.id}-${badge.granted_at}`}
             >
-              <h3>{award.name}</h3>
-              <p className="award-history-date">
-                {award.date
-                  ? new Date(`${award.date}T00:00:00`).toLocaleDateString(
+              <h3>{badge.name}</h3>
+              <p className="badge-history-date">
+                {badge.date
+                  ? new Date(`${badge.date}T00:00:00`).toLocaleDateString(
                       'ja-JP',
                     )
                   : '日付未設定'}
               </p>
-              {award.description && <p>{award.description}</p>}
+              {badge.description && <p>{badge.description}</p>}
             </article>
           ))}
         </div>

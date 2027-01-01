@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import './AdminAwards.css';
+import './AdminBadges.css';
 
 type Recipient = {
   id: number;
@@ -9,7 +9,7 @@ type Recipient = {
   granted_at: string;
 };
 
-type AwardSlot = {
+type BadgeSlot = {
   id: number;
   name: string;
   description: string;
@@ -17,16 +17,16 @@ type AwardSlot = {
   recipients: Recipient[];
 };
 
-type AwardUser = {
+type BadgeUser = {
   id: number;
   user_name: string;
   display_name: string;
 };
 
-type AwardListResponse = { awards: AwardSlot[] };
-type UserListResponse = { users: AwardUser[] };
+type BadgeListResponse = { badges: BadgeSlot[] };
+type UserListResponse = { users: BadgeUser[] };
 
-type AdminAwardsProps = {
+type AdminBadgesProps = {
   fetcher?: typeof fetch;
 };
 
@@ -48,10 +48,10 @@ const readError = async (response: Response) => {
   return `リクエストに失敗しました（${response.status}）`;
 };
 
-const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
+const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
   const request = fetcher ?? fetch;
-  const [awards, setAwards] = useState<AwardSlot[]>([]);
-  const [users, setUsers] = useState<AwardUser[]>([]);
+  const [badges, setBadges] = useState<BadgeSlot[]>([]);
+  const [users, setUsers] = useState<BadgeUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -64,15 +64,15 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
   >({});
 
   const loadData = useCallback(async () => {
-    const [awardResponse, userResponse] = await Promise.all([
-      request('/api/v1/admin/awards'),
+    const [badgeResponse, userResponse] = await Promise.all([
+      request('/api/v1/admin/badges'),
       request('/api/v1/admin/users'),
     ]);
-    if (!awardResponse.ok) throw new Error(await readError(awardResponse));
+    if (!badgeResponse.ok) throw new Error(await readError(badgeResponse));
     if (!userResponse.ok) throw new Error(await readError(userResponse));
-    const awardData = (await awardResponse.json()) as AwardListResponse;
+    const badgeData = (await badgeResponse.json()) as BadgeListResponse;
     const userData = (await userResponse.json()) as UserListResponse;
-    setAwards(awardData.awards);
+    setBadges(badgeData.badges);
     setUsers(userData.users);
     setError(null);
   }, [request]);
@@ -95,13 +95,13 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
     setDate(getToday());
   };
 
-  const saveAward = async (event: React.FormEvent<HTMLFormElement>) => {
+  const saveBadge = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setMessage(null);
     const path = editingID
-      ? `/api/v1/admin/awards/${editingID}`
-      : '/api/v1/admin/awards';
+      ? `/api/v1/admin/badges/${editingID}`
+      : '/api/v1/admin/badges';
     try {
       const response = await request(path, {
         method: editingID ? 'PUT' : 'POST',
@@ -121,7 +121,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
     }
   };
 
-  const deleteAward = async (awardID: number) => {
+  const deleteBadge = async (badgeID: number) => {
     if (
       !window.confirm(
         'バッジ枠と付与履歴を削除します。この操作は取り消せません。よろしいですか？',
@@ -132,7 +132,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
     setError(null);
     setMessage(null);
     try {
-      const response = await request(`/api/v1/admin/awards/${awardID}`, {
+      const response = await request(`/api/v1/admin/badges/${badgeID}`, {
         method: 'DELETE',
       });
       if (!response.ok) throw new Error(await readError(response));
@@ -147,8 +147,8 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
     }
   };
 
-  const grantAward = async (awardID: number) => {
-    const selectedUserID = selectedUserIDs[awardID] ?? '';
+  const grantBadge = async (badgeID: number) => {
+    const selectedUserID = selectedUserIDs[badgeID] ?? '';
     if (!selectedUserID) {
       setError('付与対象ユーザーを選択してください。');
       return;
@@ -157,11 +157,11 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
     setMessage(null);
     try {
       const response = await request(
-        `/api/v1/admin/awards/${awardID}/users/${selectedUserID}`,
+        `/api/v1/admin/badges/${badgeID}/users/${selectedUserID}`,
         { method: 'POST' },
       );
       if (!response.ok) throw new Error(await readError(response));
-      setSelectedUserIDs((current) => ({ ...current, [awardID]: '' }));
+      setSelectedUserIDs((current) => ({ ...current, [badgeID]: '' }));
       setMessage('バッジを付与しました。');
       await loadData();
     } catch (grantError) {
@@ -171,12 +171,12 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
     }
   };
 
-  const revokeAward = async (awardID: number, userID: number) => {
+  const revokeBadge = async (badgeID: number, userID: number) => {
     setError(null);
     setMessage(null);
     try {
       const response = await request(
-        `/api/v1/admin/awards/${awardID}/users/${userID}`,
+        `/api/v1/admin/badges/${badgeID}/users/${userID}`,
         { method: 'DELETE' },
       );
       if (!response.ok) throw new Error(await readError(response));
@@ -192,8 +192,8 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
   };
 
   const heading = (
-    <header className="award-admin__header">
-      <p className="award-admin__eyebrow">GX-Pass / 管理者ページ</p>
+    <header className="badge-admin__header">
+      <p className="badge-admin__eyebrow">GX-Pass / 管理者ページ</p>
       <h1>バッジ管理</h1>
       <p>バッジ枠を作成し、ユーザーへのバッジの付与・取り消しを管理します。</p>
     </header>
@@ -201,10 +201,10 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
 
   if (loading) {
     return (
-      <main className="award-admin">
-        <div className="award-admin__inner">
+      <main className="badge-admin">
+        <div className="badge-admin__inner">
           {heading}
-          <p className="award-admin__notice" role="status">
+          <p className="badge-admin__notice" role="status">
             バッジ管理情報を読み込んでいます...
           </p>
         </div>
@@ -212,13 +212,13 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
     );
   }
 
-  if (error && awards.length === 0 && users.length === 0) {
+  if (error && badges.length === 0 && users.length === 0) {
     return (
-      <main className="award-admin">
-        <div className="award-admin__inner">
+      <main className="badge-admin">
+        <div className="badge-admin__inner">
           {heading}
           <p
-            className="award-admin__notice award-admin__notice--error"
+            className="badge-admin__notice badge-admin__notice--error"
             role="alert"
           >
             {error}
@@ -229,12 +229,12 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
   }
 
   return (
-    <main className="award-admin">
-      <div className="award-admin__inner">
+    <main className="badge-admin">
+      <div className="badge-admin__inner">
         {heading}
         {error && (
           <p
-            className="award-admin__notice award-admin__notice--error"
+            className="badge-admin__notice badge-admin__notice--error"
             role="alert"
           >
             {error}
@@ -242,7 +242,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
         )}
         {message && (
           <p
-            className="award-admin__notice award-admin__notice--success"
+            className="badge-admin__notice badge-admin__notice--success"
             role="status"
           >
             {message}
@@ -250,12 +250,12 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
         )}
 
         <section
-          className="award-admin__panel"
-          aria-labelledby="award-form-title"
+          className="badge-admin__panel"
+          aria-labelledby="badge-form-title"
         >
-          <div className="award-admin__panel-heading">
+          <div className="badge-admin__panel-heading">
             <div>
-              <h2 id="award-form-title">
+              <h2 id="badge-form-title">
                 {editingID ? 'バッジ枠を編集' : 'バッジ枠を作成'}
               </h2>
               <p>
@@ -263,10 +263,10 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
               </p>
             </div>
           </div>
-          <form className="award-admin__form" onSubmit={saveAward}>
-            <label className="award-admin__field">
+          <form className="badge-admin__form" onSubmit={saveBadge}>
+            <label className="badge-admin__field">
               <span>
-                バッジ名 <span className="award-admin__required">必須</span>
+                バッジ名 <span className="badge-admin__required">必須</span>
               </span>
               <input
                 required
@@ -275,9 +275,9 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
                 placeholder="例：年間最優秀賞"
               />
             </label>
-            <label className="award-admin__field">
+            <label className="badge-admin__field">
               <span>
-                付与日 <span className="award-admin__required">必須</span>
+                付与日 <span className="badge-admin__required">必須</span>
               </span>
               <input
                 type="date"
@@ -286,7 +286,7 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
                 onChange={(event) => setDate(event.target.value)}
               />
             </label>
-            <label className="award-admin__field award-admin__field--full">
+            <label className="badge-admin__field badge-admin__field--full">
               <span>説明</span>
               <textarea
                 value={description}
@@ -295,16 +295,16 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
                 rows={3}
               />
             </label>
-            <div className="award-admin__form-actions">
+            <div className="badge-admin__form-actions">
               <button
-                className="award-admin__button award-admin__button--primary"
+                className="badge-admin__button badge-admin__button--primary"
                 type="submit"
               >
                 {editingID ? '変更を保存' : 'バッジ枠を作成'}
               </button>
               {editingID && (
                 <button
-                  className="award-admin__button award-admin__button--secondary"
+                  className="badge-admin__button badge-admin__button--secondary"
                   type="button"
                   onClick={resetForm}
                 >
@@ -316,98 +316,98 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
         </section>
 
         <section
-          className="award-admin__panel"
-          aria-labelledby="award-list-title"
+          className="badge-admin__panel"
+          aria-labelledby="badge-list-title"
         >
-          <div className="award-admin__panel-heading award-admin__panel-heading--list">
+          <div className="badge-admin__panel-heading badge-admin__panel-heading--list">
             <div>
-              <h2 id="award-list-title">バッジ枠一覧</h2>
+              <h2 id="badge-list-title">バッジ枠一覧</h2>
               <p>枠ごとに付与済みユーザーを確認・管理できます。</p>
             </div>
-            <span className="award-admin__count">{awards.length} 件</span>
+            <span className="badge-admin__count">{badges.length} 件</span>
           </div>
-          {awards.length === 0 ? (
-            <div className="award-admin__empty">
+          {badges.length === 0 ? (
+            <div className="badge-admin__empty">
               <strong>バッジ枠はまだありません</strong>
               <p>上のフォームから最初のバッジ枠を作成してください。</p>
             </div>
           ) : (
-            <div className="award-admin__award-list">
-              {awards.map((award) => {
+            <div className="badge-admin__badge-list">
+              {badges.map((badge) => {
                 const availableUsers = users.filter(
                   (user) =>
-                    !award.recipients.some(
+                    !badge.recipients.some(
                       (recipient) => recipient.user_id === user.id,
                     ),
                 );
                 return (
-                  <article className="award-admin__award" key={award.id}>
-                    <div className="award-admin__award-header">
+                  <article className="badge-admin__badge" key={badge.id}>
+                    <div className="badge-admin__badge-header">
                       <div>
-                        <p className="award-admin__date">
-                          {award.date
+                        <p className="badge-admin__date">
+                          {badge.date
                             ? new Date(
-                                `${award.date}T00:00:00`,
+                                `${badge.date}T00:00:00`,
                               ).toLocaleDateString('ja-JP')
                             : '付与日未設定'}
                         </p>
-                        <h3>{award.name}</h3>
+                        <h3>{badge.name}</h3>
                       </div>
-                      <div className="award-admin__award-actions">
+                      <div className="badge-admin__badge-actions">
                         <button
-                          className="award-admin__button award-admin__button--secondary"
+                          className="badge-admin__button badge-admin__button--secondary"
                           type="button"
                           onClick={() => {
-                            setEditingID(award.id);
-                            setName(award.name);
-                            setDescription(award.description);
-                            setDate(award.date);
+                            setEditingID(badge.id);
+                            setName(badge.name);
+                            setDescription(badge.description);
+                            setDate(badge.date);
                           }}
                         >
                           編集
                         </button>
                         <button
-                          className="award-admin__button award-admin__button--danger"
+                          className="badge-admin__button badge-admin__button--danger"
                           type="button"
-                          onClick={() => void deleteAward(award.id)}
+                          onClick={() => void deleteBadge(badge.id)}
                         >
                           削除
                         </button>
                       </div>
                     </div>
-                    {award.description && (
-                      <p className="award-admin__description">
-                        {award.description}
+                    {badge.description && (
+                      <p className="badge-admin__description">
+                        {badge.description}
                       </p>
                     )}
-                    <div className="award-admin__recipients-heading">
+                    <div className="badge-admin__recipients-heading">
                       <h4>付与済みユーザー</h4>
-                      <span>{award.recipients.length} 人</span>
+                      <span>{badge.recipients.length} 人</span>
                     </div>
-                    {award.recipients.length === 0 ? (
-                      <p className="award-admin__muted">
+                    {badge.recipients.length === 0 ? (
+                      <p className="badge-admin__muted">
                         まだ付与されていません。
                       </p>
                     ) : (
-                      <div className="award-admin__recipient-list">
-                        {award.recipients.map((recipient) => (
+                      <div className="badge-admin__recipient-list">
+                        {badge.recipients.map((recipient) => (
                           <div
-                            className="award-admin__recipient"
+                            className="badge-admin__recipient"
                             key={recipient.id}
                           >
                             <span>
                               <strong>
                                 {recipient.display_name || recipient.user_name}
                               </strong>
-                              <span className="award-admin__username">
+                              <span className="badge-admin__username">
                                 @{recipient.user_name}
                               </span>
                             </span>
                             <button
-                              className="award-admin__text-button"
+                              className="badge-admin__text-button"
                               type="button"
                               onClick={() =>
-                                void revokeAward(award.id, recipient.user_id)
+                                void revokeBadge(badge.id, recipient.user_id)
                               }
                             >
                               取り消す
@@ -416,15 +416,15 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
                         ))}
                       </div>
                     )}
-                    <div className="award-admin__grant">
-                      <label className="award-admin__field">
+                    <div className="badge-admin__grant">
+                      <label className="badge-admin__field">
                         <span>付与対象ユーザー</span>
                         <select
-                          value={selectedUserIDs[award.id] ?? ''}
+                          value={selectedUserIDs[badge.id] ?? ''}
                           onChange={(event) =>
                             setSelectedUserIDs((current) => ({
                               ...current,
-                              [award.id]: event.target.value,
+                              [badge.id]: event.target.value,
                             }))
                           }
                         >
@@ -438,10 +438,10 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
                         </select>
                       </label>
                       <button
-                        className="award-admin__button award-admin__button--primary"
+                        className="badge-admin__button badge-admin__button--primary"
                         type="button"
-                        disabled={!selectedUserIDs[award.id]}
-                        onClick={() => void grantAward(award.id)}
+                        disabled={!selectedUserIDs[badge.id]}
+                        onClick={() => void grantBadge(badge.id)}
                       >
                         バッジを付与
                       </button>
@@ -457,4 +457,4 @@ const AdminAwards = ({ fetcher }: AdminAwardsProps) => {
   );
 };
 
-export default AdminAwards;
+export default AdminBadges;

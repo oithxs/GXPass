@@ -1,4 +1,4 @@
-import AdminAwards from './AdminAwards';
+import AdminBadges from './AdminBadges';
 
 const users = [
   { id: 1, user_name: 'tech-taro', display_name: 'Tech Taro' },
@@ -6,10 +6,10 @@ const users = [
 ];
 
 const createMockFetcher = (
-  initialAwards: object[],
+  initialBadges: object[],
   status = 200,
 ): typeof fetch => {
-  let awards = structuredClone(initialAwards) as {
+  let badges = structuredClone(initialBadges) as {
     id: number;
     name: string;
     description: string;
@@ -35,29 +35,29 @@ const createMockFetcher = (
     if (status !== 200)
       return json({ error: 'バッジ管理の権限がありません' }, status);
     if (path.endsWith('/admin/users')) return json({ users });
-    if (path.endsWith('/admin/awards') && method === 'GET')
-      return json({ awards });
-    if (path.endsWith('/admin/awards') && method === 'POST') {
+    if (path.endsWith('/admin/badges') && method === 'GET')
+      return json({ badges });
+    if (path.endsWith('/admin/badges') && method === 'POST') {
       const body = JSON.parse(String(init?.body)) as {
         name: string;
         description: string;
         date: string;
       };
-      awards = [...awards, { id: Date.now(), ...body, recipients: [] }];
+      badges = [...badges, { id: Date.now(), ...body, recipients: [] }];
       return json({ status: true }, 201);
     }
 
-    const match = path.match(/\/admin\/awards\/(\d+)(?:\/users\/(\d+))?$/);
+    const match = path.match(/\/admin\/badges\/(\d+)(?:\/users\/(\d+))?$/);
     if (!match) return json({ error: 'Not found' }, 404);
-    const awardID = Number(match[1]);
+    const badgeID = Number(match[1]);
     const userID = match[2] ? Number(match[2]) : undefined;
-    const award = awards.find((item) => item.id === awardID);
-    if (!award) return json({ error: 'Award not found' }, 404);
+    const badge = badges.find((item) => item.id === badgeID);
+    if (!badge) return json({ error: 'Badge not found' }, 404);
 
     if (match[2] && method === 'POST') {
       const user = users.find((item) => item.id === userID);
       if (!user) return json({ error: 'User not found' }, 404);
-      award.recipients.push({
+      badge.recipients.push({
         id: Date.now(),
         user_id: user.id,
         user_name: user.user_name,
@@ -67,7 +67,7 @@ const createMockFetcher = (
       return json({ status: true });
     }
     if (match[2] && method === 'DELETE') {
-      award.recipients = award.recipients.filter(
+      badge.recipients = badge.recipients.filter(
         (item) => item.user_id !== userID,
       );
       return json({ status: true });
@@ -78,21 +78,21 @@ const createMockFetcher = (
         description: string;
         date: string;
       };
-      Object.assign(award, body);
+      Object.assign(badge, body);
       return json({ status: true });
     }
     if (method === 'DELETE') {
-      awards = awards.filter((item) => item.id !== awardID);
+      badges = badges.filter((item) => item.id !== badgeID);
       return json({ status: true });
     }
     return json({ error: 'Not found' }, 404);
   };
 };
 
-const activeAwards = [
+const activeBadges = [
   {
     id: 1,
-    name: 'Hackathon Excellence Award',
+    name: 'Hackathon Excellence Badge',
     description: 'Outstanding contribution to the annual hackathon.',
     date: '2026-04-01',
     recipients: [
@@ -107,17 +107,17 @@ const activeAwards = [
   },
 ];
 
-const manageFetcher = createMockFetcher(activeAwards);
+const manageFetcher = createMockFetcher(activeBadges);
 const emptyFetcher = createMockFetcher([]);
 const unauthorizedFetcher = createMockFetcher([], 403);
 
 export default {
-  title: 'Pages/AdminAwards',
-  component: AdminAwards,
+  title: 'Pages/AdminBadges',
+  component: AdminBadges,
 };
 
-export const ManageAwards = () => <AdminAwards fetcher={manageFetcher} />;
+export const ManageBadges = () => <AdminBadges fetcher={manageFetcher} />;
 
-export const NoAwardSlots = () => <AdminAwards fetcher={emptyFetcher} />;
+export const NoBadgeSlots = () => <AdminBadges fetcher={emptyFetcher} />;
 
-export const Unauthorized = () => <AdminAwards fetcher={unauthorizedFetcher} />;
+export const Unauthorized = () => <AdminBadges fetcher={unauthorizedFetcher} />;

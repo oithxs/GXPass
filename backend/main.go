@@ -67,16 +67,16 @@ func main() {
 		cards.GET("/:user_name/qr", handler.HandleGetQR)
 	}
 
-	// 表彰管理ルート
+	// バッジ管理ルート
 	admin := r.Group("/api/v1/admin", handler.AuthRequired(), handler.AdminRequired())
 	{
-		admin.GET("/awards", handler.HandleListAwards)
-		admin.POST("/awards", handler.HandleCreateAward)
-		admin.PUT("/awards/:id", handler.HandleUpdateAward)
-		admin.DELETE("/awards/:id", handler.HandleDeleteAward)
-		admin.GET("/users", handler.HandleListAwardUsers)
-		admin.POST("/awards/:id/users/:user_id", handler.HandleGrantAward)
-		admin.DELETE("/awards/:id/users/:user_id", handler.HandleRevokeAward)
+		admin.GET("/badges", handler.HandleListBadges)
+		admin.POST("/badges", handler.HandleCreateBadge)
+		admin.PUT("/badges/:id", handler.HandleUpdateBadge)
+		admin.DELETE("/badges/:id", handler.HandleDeleteBadge)
+		admin.GET("/users", handler.HandleListBadgeUsers)
+		admin.POST("/badges/:id/users/:user_id", handler.HandleGrantBadge)
+		admin.DELETE("/badges/:id/users/:user_id", handler.HandleRevokeBadge)
 	}
 
 	// サーバーを起動

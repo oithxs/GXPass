@@ -48,7 +48,7 @@ func AuthRequired() gin.HandlerFunc {
 	}
 }
 
-// AdminRequired は表彰管理グループに所属するユーザーのみ許可する
+// AdminRequired はバッジ管理グループに所属するユーザーのみ許可する
 func AdminRequired() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userID, exists := c.Get("user_id")
@@ -61,7 +61,7 @@ func AdminRequired() gin.HandlerFunc {
 		var count int64
 		err := db.DB.Model(&model.AdminGroupMember{}).
 			Joins("JOIN admin_groups ON admin_groups.id = admin_group_members.admin_group_id").
-			Where("admin_groups.name = ? AND admin_group_members.user_id = ?", "award-managers", userID).
+			Where("admin_groups.name = ? AND admin_group_members.user_id = ?", "badge-managers", userID).
 			Count(&count).Error
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "管理者権限の確認に失敗しました"})
@@ -69,7 +69,7 @@ func AdminRequired() gin.HandlerFunc {
 			return
 		}
 		if count == 0 {
-			c.JSON(http.StatusForbidden, gin.H{"error": "表彰管理の権限がありません"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "バッジ管理の権限がありません"})
 			c.Abort()
 			return
 		}

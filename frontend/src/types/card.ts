@@ -37,7 +37,7 @@ export interface CardInfo {
 }
 
 // 称号履歴
-export interface Award {
+export interface Badge {
   id: number;
   name: string;
   description: string;
@@ -49,5 +49,5 @@ export interface Award {
 export interface CardResponse {
   user_info: UserInfo;
   card_info?: CardInfo;
-  awards: Award[];
+  badges: Badge[];
 }

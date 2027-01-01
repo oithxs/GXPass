@@ -34,10 +34,10 @@ type UserCard struct {
 	CharmScore     int            `json:"charm_score"`      // 魅力指数 (0-100)
 	LastUpdatedAt  time.Time      `json:"last_updated_at"`
 	Languages      []UserLanguage `gorm:"foreignKey:CardID" json:"languages"`
-	AwardsSnapshot string         `gorm:"type:text" json:"-"`
+	BadgesSnapshot string         `gorm:"type:text" json:"-"`
 }
 
-type AwardHistory struct {
+type BadgeHistory struct {
 	ID          uint      `json:"id"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
@@ -68,23 +68,23 @@ type AdminGroupMember struct {
 	CreatedAt    time.Time `json:"created_at"`
 }
 
-// AwardSlot は管理者が事前に作成する表彰枠
-type AwardSlot struct {
+// BadgeSlot は管理者が事前に作成するバッジ枠
+type BadgeSlot struct {
 	ID          uint              `gorm:"primaryKey" json:"id"`
 	Name        string            `gorm:"size:255;not null" json:"name"`
 	Description string            `gorm:"type:text" json:"description"`
 	Date        string            `gorm:"type:date" json:"date"`
 	CreatedAt   time.Time         `json:"created_at"`
 	UpdatedAt   time.Time         `json:"updated_at"`
-	Assignments []AwardAssignment `gorm:"foreignKey:AwardSlotID" json:"assignments,omitempty"`
+	Assignments []BadgeAssignment `gorm:"foreignKey:BadgeSlotID" json:"assignments,omitempty"`
 }
 
-// AwardAssignment はユーザーへの表彰付与・取り消し履歴
-type AwardAssignment struct {
+// BadgeAssignment はユーザーへのバッジ付与・取り消し履歴
+type BadgeAssignment struct {
 	ID          uint       `gorm:"primaryKey" json:"id"`
-	AwardSlotID uint       `gorm:"uniqueIndex:idx_award_assignment;not null" json:"award_slot_id"`
-	AwardSlot   AwardSlot  `gorm:"foreignKey:AwardSlotID" json:"-"`
-	UserID      uint       `gorm:"uniqueIndex:idx_award_assignment;not null" json:"user_id"`
+	BadgeSlotID uint       `gorm:"uniqueIndex:idx_badge_assignment;not null" json:"badge_slot_id"`
+	BadgeSlot   BadgeSlot  `gorm:"foreignKey:BadgeSlotID" json:"-"`
+	UserID      uint       `gorm:"uniqueIndex:idx_badge_assignment;not null" json:"user_id"`
 	User        User       `gorm:"foreignKey:UserID" json:"user,omitempty"`
 	GrantedAt   time.Time  `json:"granted_at"`
 	RevokedAt   *time.Time `json:"revoked_at"`
