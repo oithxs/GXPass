@@ -107,7 +107,7 @@ docker compose exec -it backend sh
 ./main admin remove YOUR_GITHUB_USERNAME
 ```
 
-`YOUR_GITHUB_USERNAME` は対象ユーザーのGitHubユーザー名に置き換えてください。操作後は `exit` でコンテナを抜けます。管理者グループのユーザーだけが `/admin/awards` のバッジ管理機能を利用できます。
+`YOUR_GITHUB_USERNAME` は対象ユーザーのGitHubユーザー名に置き換えてください。操作後は `exit` でコンテナを抜けます。管理者グループのユーザーだけが `/admin/badge` のバッジ管理機能を利用できます。
 
 ## 4. 停止する
 

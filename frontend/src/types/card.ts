@@ -36,7 +36,7 @@ export interface CardInfo {
   charm_score: number;
 }
 
-// Badge履歴
+// 称号履歴
 export interface Award {
   id: number;
   name: string;
