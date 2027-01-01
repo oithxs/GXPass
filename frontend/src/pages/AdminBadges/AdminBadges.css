@@ -118,6 +118,50 @@
   font-weight: 400;
 }
 
+.badge-admin__user-search {
+  position: relative;
+}
+
+.badge-admin__user-suggestions {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(29, 48, 77, 0.14);
+  list-style: none;
+}
+
+.badge-admin__user-suggestion {
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: #17243b;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.badge-admin__user-suggestion:hover,
+.badge-admin__user-suggestion:focus-visible {
+  outline: none;
+  background: #edf3fa;
+}
+
+.badge-admin__no-user-suggestions {
+  padding: 9px 12px;
+  color: #758399;
+  font-weight: 400;
+}
+
 .badge-admin__field textarea {
   min-height: 88px;
   resize: vertical;

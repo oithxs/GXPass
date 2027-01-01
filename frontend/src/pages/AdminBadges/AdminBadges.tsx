@@ -30,6 +30,8 @@ type AdminBadgesProps = {
   fetcher?: typeof fetch;
 };
 
+const MAX_USER_SUGGESTIONS = 8;
+
 const getToday = () => {
   const today = new Date();
   const year = today.getFullYear();
@@ -62,6 +64,10 @@ const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
   const [selectedUserIDs, setSelectedUserIDs] = useState<
     Record<number, string>
   >({});
+  const [userSearchTerms, setUserSearchTerms] = useState<
+    Record<number, string>
+  >({});
+  const [openUserSearchID, setOpenUserSearchID] = useState<number | null>(null);
 
   const loadData = useCallback(async () => {
     const [badgeResponse, userResponse] = await Promise.all([
@@ -162,6 +168,8 @@ const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
       );
       if (!response.ok) throw new Error(await readError(response));
       setSelectedUserIDs((current) => ({ ...current, [badgeID]: '' }));
+      setUserSearchTerms((current) => ({ ...current, [badgeID]: '' }));
+      setOpenUserSearchID(null);
       setMessage('バッジを付与しました。');
       await loadData();
     } catch (grantError) {
@@ -340,6 +348,18 @@ const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
                       (recipient) => recipient.user_id === user.id,
                     ),
                 );
+                const searchTerm = (userSearchTerms[badge.id] ?? '')
+                  .trim()
+                  .toLocaleLowerCase();
+                const matchingUsers = availableUsers.filter((user) =>
+                  `${user.display_name} ${user.user_name}`
+                    .toLocaleLowerCase()
+                    .includes(searchTerm),
+                );
+                const userSuggestions = matchingUsers.slice(
+                  0,
+                  MAX_USER_SUGGESTIONS,
+                );
                 return (
                   <article className="badge-admin__badge" key={badge.id}>
                     <div className="badge-admin__badge-header">
@@ -417,26 +437,85 @@ const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
                       </div>
                     )}
                     <div className="badge-admin__grant">
-                      <label className="badge-admin__field">
-                        <span>付与対象ユーザー</span>
-                        <select
-                          value={selectedUserIDs[badge.id] ?? ''}
-                          onChange={(event) =>
-                            setSelectedUserIDs((current) => ({
-                              ...current,
-                              [badge.id]: event.target.value,
-                            }))
-                          }
+                      <div className="badge-admin__field">
+                        <label htmlFor={`badge-user-search-${badge.id}`}>
+                          付与対象ユーザー
+                        </label>
+                        <div
+                          className="badge-admin__user-search"
+                          onBlur={(event) => {
+                            const nextTarget = event.relatedTarget;
+                            if (
+                              !(nextTarget instanceof HTMLElement) ||
+                              !event.currentTarget.contains(nextTarget)
+                            ) {
+                              setOpenUserSearchID(null);
+                            }
+                          }}
                         >
-                          <option value="">ユーザーを選択してください</option>
-                          {availableUsers.map((user) => (
-                            <option key={user.id} value={user.id}>
-                              {user.display_name || user.user_name}（@
-                              {user.user_name}）
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                          <input
+                            id={`badge-user-search-${badge.id}`}
+                            type="search"
+                            autoComplete="off"
+                            placeholder="名前またはユーザー名で検索"
+                            value={userSearchTerms[badge.id] ?? ''}
+                            aria-expanded={openUserSearchID === badge.id}
+                            aria-controls={`badge-user-suggestions-${badge.id}`}
+                            onFocus={() => setOpenUserSearchID(badge.id)}
+                            onChange={(event) => {
+                              setUserSearchTerms((current) => ({
+                                ...current,
+                                [badge.id]: event.target.value,
+                              }));
+                              setSelectedUserIDs((current) => ({
+                                ...current,
+                                [badge.id]: '',
+                              }));
+                              setOpenUserSearchID(badge.id);
+                            }}
+                          />
+                          {openUserSearchID === badge.id && (
+                            <ul
+                              className="badge-admin__user-suggestions"
+                              id={`badge-user-suggestions-${badge.id}`}
+                              aria-label="付与対象ユーザーの候補"
+                            >
+                              {userSuggestions.length > 0 ? (
+                                userSuggestions.map((user) => (
+                                  <li key={user.id}>
+                                    <button
+                                      className="badge-admin__user-suggestion"
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedUserIDs((current) => ({
+                                          ...current,
+                                          [badge.id]: String(user.id),
+                                        }));
+                                        setUserSearchTerms((current) => ({
+                                          ...current,
+                                          [badge.id]: `${user.display_name || user.user_name} (@${user.user_name})`,
+                                        }));
+                                        setOpenUserSearchID(null);
+                                      }}
+                                    >
+                                      {user.display_name || user.user_name} (@
+                                      {user.user_name})
+                                    </button>
+                                  </li>
+                                ))
+                              ) : (
+                                <li className="badge-admin__no-user-suggestions">
+                                  該当するユーザーがいません。
+                                </li>
+                              )}
+                            </ul>
+                          )}
+                        </div>
+                        <span className="badge-admin__muted">
+                          候補は最大{MAX_USER_SUGGESTIONS}
+                          件です。名前またはユーザー名で絞り込めます。
+                        </span>
+                      </div>
                       <button
                         className="badge-admin__button badge-admin__button--primary"
                         type="button"
