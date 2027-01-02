@@ -36,8 +36,18 @@ export interface CardInfo {
   charm_score: number;
 }
 
+// 称号履歴
+export interface Badge {
+  id: number;
+  name: string;
+  description: string;
+  date: string;
+  granted_at: string;
+}
+
 // 全体レスポンス
 export interface CardResponse {
   user_info: UserInfo;
   card_info?: CardInfo;
+  badges: Badge[];
 }

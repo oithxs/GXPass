@@ -46,7 +46,12 @@ func InitDB() {
 	if err := DB.AutoMigrate(
 		&model.User{},
 		&model.UserCard{},
+		&model.CardBadgeSnapshot{},
 		&model.UserLanguage{},
+		&model.AdminGroup{},
+		&model.AdminGroupMember{},
+		&model.BadgeSlot{},
+		&model.BadgeAssignment{},
 	); err != nil {
 		log.Fatalf("AutoMigrateに失敗しました: %v", err)
 	}

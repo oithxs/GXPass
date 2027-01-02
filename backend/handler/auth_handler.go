@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/kc3hack/2026_team7/config"
 	"github.com/kc3hack/2026_team7/db"
 	"github.com/kc3hack/2026_team7/model"
+	"gorm.io/gorm"
 )
 
 // GitHub APIから返ってくるレスポンスの構造体
@@ -97,12 +99,23 @@ func HandleGitHubCallback(c *gin.Context) {
 		return
 	}
 	log.Printf("ユーザー情報: Login=%s, ID=%d, Name=%s\n", user.Login, user.ID, user.Name)
+	if user.ID <= 0 {
+		log.Printf("GitHubユーザーIDが不正です: %d\n", user.ID)
+		c.String(http.StatusBadGateway, "GitHubユーザー情報が不正です")
+		return
+	}
 
 	// DBにユーザーを保存（存在しなければ作成）
 	var dbUser model.User
 	isNewUser := false
-	result := db.DB.Where("user_name = ?", user.Login).First(&dbUser)
+	result := db.DB.Where("github_id = ?", user.ID).First(&dbUser)
 	if result.Error != nil {
+		if !errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			log.Printf("ユーザー検索エラー: %v\n", result.Error)
+			c.String(http.StatusInternalServerError, "DBのユーザー検索に失敗しました")
+			return
+		}
+
 		dbUser = model.User{
 			GitHubID:  int64(user.ID),
 			UserName:  user.Login,

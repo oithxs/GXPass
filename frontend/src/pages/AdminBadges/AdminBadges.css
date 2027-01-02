@@ -1,0 +1,410 @@
+.badge-admin {
+  min-height: 100vh;
+  padding: 40px 20px 64px;
+  background: #f1f4f8;
+  color: #17243b;
+  font-family: Arial, 'Noto Sans JP', sans-serif;
+}
+
+.badge-admin__inner {
+  width: min(100%, 980px);
+  margin: 0 auto;
+}
+
+.badge-admin__header {
+  margin-bottom: 28px;
+}
+
+.badge-admin__eyebrow {
+  margin: 0 0 8px;
+  color: #526785;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.badge-admin__header h1 {
+  margin: 0;
+  color: #132743;
+  font-size: clamp(28px, 4vw, 36px);
+}
+
+.badge-admin__header > p:last-child {
+  margin: 10px 0 0;
+  color: #526176;
+}
+
+.badge-admin__panel {
+  margin-top: 20px;
+  padding: 26px;
+  border: 1px solid #dfe5ed;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(29, 48, 77, 0.07);
+}
+
+.badge-admin__panel-heading,
+.badge-admin__badge-header,
+.badge-admin__recipients-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.badge-admin__panel-heading h2 {
+  margin: 0;
+  color: #1a2e4a;
+  font-size: 21px;
+}
+
+.badge-admin__panel-heading p {
+  margin: 6px 0 0;
+  color: #66758a;
+  font-size: 14px;
+}
+
+.badge-admin__count,
+.badge-admin__recipients-heading > span {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #edf3fa;
+  color: #37577e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.badge-admin__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.badge-admin__field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  color: #31445f;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.badge-admin__field--full,
+.badge-admin__form-actions {
+  grid-column: 1 / -1;
+}
+
+.badge-admin__required {
+  margin-left: 4px;
+  color: #a84141;
+  font-size: 11px;
+}
+
+.badge-admin__field input,
+.badge-admin__field textarea,
+.badge-admin__field select {
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #17243b;
+  font: inherit;
+  font-weight: 400;
+}
+
+.badge-admin__user-search {
+  position: relative;
+}
+
+.badge-admin__user-suggestions {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(29, 48, 77, 0.14);
+  list-style: none;
+}
+
+.badge-admin__user-suggestion {
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: #17243b;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.badge-admin__user-suggestion:hover,
+.badge-admin__user-suggestion:focus-visible {
+  outline: none;
+  background: #edf3fa;
+}
+
+.badge-admin__no-user-suggestions {
+  padding: 9px 12px;
+  color: #758399;
+  font-weight: 400;
+}
+
+.badge-admin__field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.badge-admin__field input:focus,
+.badge-admin__field textarea:focus,
+.badge-admin__field select:focus {
+  outline: 3px solid rgba(47, 105, 167, 0.18);
+  border-color: #3a73ad;
+}
+
+.badge-admin__form-actions,
+.badge-admin__badge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.badge-admin__button {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.badge-admin__button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.badge-admin__button:focus-visible,
+.badge-admin__text-button:focus-visible {
+  outline: 3px solid rgba(47, 105, 167, 0.32);
+  outline-offset: 2px;
+}
+
+.badge-admin__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.badge-admin__button--primary {
+  background: #225b91;
+  color: #fff;
+}
+
+.badge-admin__button--primary:hover:not(:disabled) {
+  background: #194a79;
+}
+
+.badge-admin__button--secondary {
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #344862;
+}
+
+.badge-admin__button--secondary:hover:not(:disabled) {
+  background: #f4f7fa;
+}
+
+.badge-admin__button--danger {
+  border-color: #ecd1d1;
+  background: #fff7f7;
+  color: #a13d3d;
+}
+
+.badge-admin__button--danger:hover:not(:disabled) {
+  background: #fceaea;
+}
+
+.badge-admin__badge-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.badge-admin__badge {
+  padding: 20px;
+  border: 1px solid #e0e6ee;
+  border-radius: 10px;
+  background: #fcfdff;
+}
+
+.badge-admin__badge-header {
+  align-items: center;
+}
+
+.badge-admin__date {
+  margin: 0 0 4px;
+  color: #55708f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.badge-admin__badge-header h3 {
+  margin: 0;
+  color: #172c48;
+  font-size: 19px;
+}
+
+.badge-admin__description {
+  margin: 12px 0 18px;
+  color: #526176;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.badge-admin__recipients-heading {
+  align-items: center;
+  margin: 18px 0 8px;
+}
+
+.badge-admin__recipients-heading h4 {
+  margin: 0;
+  color: #344862;
+  font-size: 14px;
+}
+
+.badge-admin__recipient-list {
+  border-top: 1px solid #e7ebf0;
+}
+
+.badge-admin__recipient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid #e7ebf0;
+}
+
+.badge-admin__username {
+  margin-left: 8px;
+  color: #758399;
+  font-size: 13px;
+}
+
+.badge-admin__text-button {
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: #a13d3d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.badge-admin__text-button:hover {
+  text-decoration: underline;
+}
+
+.badge-admin__muted {
+  margin: 0;
+  color: #758399;
+  font-size: 14px;
+}
+
+.badge-admin__grant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e7ebf0;
+}
+
+.badge-admin__empty {
+  margin-top: 20px;
+  padding: 28px 18px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 9px;
+  color: #344862;
+  text-align: center;
+}
+
+.badge-admin__empty p {
+  margin: 7px 0 0;
+  color: #758399;
+  font-size: 14px;
+}
+
+.badge-admin__notice {
+  margin: 0 0 18px;
+  padding: 12px 15px;
+  border: 1px solid #cbd9e8;
+  border-radius: 8px;
+  background: #eef5fc;
+  color: #264b72;
+}
+
+.badge-admin__notice--success {
+  border-color: #bfdfca;
+  background: #eff9f2;
+  color: #286341;
+}
+
+.badge-admin__notice--error {
+  border-color: #ebcaca;
+  background: #fff2f2;
+  color: #8d3434;
+}
+
+@media (max-width: 640px) {
+  .badge-admin {
+    padding: 24px 12px 40px;
+  }
+
+  .badge-admin__panel {
+    padding: 18px 15px;
+  }
+
+  .badge-admin__form {
+    grid-template-columns: 1fr;
+  }
+
+  .badge-admin__field--full,
+  .badge-admin__form-actions {
+    grid-column: auto;
+  }
+
+  .badge-admin__badge {
+    padding: 16px 13px;
+  }
+
+  .badge-admin__badge-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .badge-admin__grant {
+    grid-template-columns: 1fr;
+  }
+}

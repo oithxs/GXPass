@@ -48,11 +48,14 @@ const Update = () => {
 
     try {
       // 1. 実際の更新リクエストを送る
-      await triggerUpdate();
+      const updateResult = await triggerUpdate();
 
       // 2. ★ ゲージがMaxになるのを待つための「あえての待ち時間」
       // 1.5秒〜2秒くらいに設定すると、ゲージが溜まっていく様子がしっかり見えます
       await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (updateResult.status) {
+        navigate(`/cards/${user_name}`);
+      }
     } catch (err) {
       console.error('更新処理に失敗しました:', err);
     } finally {

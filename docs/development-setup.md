@@ -54,14 +54,23 @@ docker compose -f docker-compose.yml.dev up
 開発用 Compose を起動した状態で、各コンテナに入ってコマンドを実行できます。ライブラリの追加など、frontend のコマンドは frontend コンテナで実行してください。
 
 ```sh
-docker exec -it gxpass-frontend-1 bash
+docker exec -it gxpass-dev-frontend-1 bash
 ```
 
-backend コンテナには次のコマンドで入れます。
+backend コンテナには次のコマンドで入ります。
 
 ```sh
-docker exec -it gxpass-backend-1 sh
+docker exec -it gxpass-dev-backend-1 sh
 ```
+
+ユーザーが一度ログインしていることを確認し、backend コンテナ内で管理者を追加・削除します。
+
+```sh
+go run . admin add YOUR_GITHUB_USERNAME
+go run . admin remove YOUR_GITHUB_USERNAME
+```
+
+`YOUR_GITHUB_USERNAME` は対象ユーザーのGitHubユーザー名に置き換えてください。コンテナを抜けるには `exit` を実行します。`/admin/badge` のバッジ管理画面とその API は `badge-managers` グループの所属ユーザーだけが利用できます。
 
 ## Storybook
 

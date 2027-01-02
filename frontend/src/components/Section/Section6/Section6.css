@@ -1,0 +1,38 @@
+.badge-history {
+  padding: 10px;
+}
+
+.badge-history-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.badge-history-item {
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.badge-history-item h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+
+.badge-history-item p {
+  margin: 0;
+}
+
+.badge-history-item p + p {
+  margin-top: 6px;
+}
+
+.badge-history-date {
+  font-weight: 700;
+}
+
+@media screen and (max-width: 768px) {
+  .badge-history-item {
+    padding: 12px;
+  }
+}

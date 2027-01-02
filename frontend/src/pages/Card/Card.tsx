@@ -6,6 +6,7 @@ import Section2 from '../../components/Section/Section2/Section2';
 import Section3 from '../../components/Section/Section3/Section3';
 import Section4 from '../../components/Section/Section4/Section4';
 import Section5 from '../../components/Section/Section5/Section5';
+import Section6 from '../../components/Section/Section6/Section6';
 import BusinessCardModal from '../../components/BusinessCard/BusinessCardModal/BusinessCardModal';
 import { useParams, useNavigate } from 'react-router-dom';
 
@@ -38,7 +39,10 @@ const Card = () => {
             title={cardInfo.card_info?.alias_title || '未取得'}
             level={cardInfo.card_info?.technical_level || 0}
             imageUrl={cardInfo.user_info.avatar_url}
-            updatedDate={cardInfo.card_info?.last_updated_at || cardInfo.user_info.github_joined_at}
+            updatedDate={
+              cardInfo.card_info?.last_updated_at ||
+              cardInfo.user_info.github_joined_at
+            }
             is_self={cardInfo.user_info.is_self}
             is_update={cardInfo.user_info.is_update}
             onClickCard={() => setShowBusinessCard(true)}
@@ -64,6 +68,7 @@ const Card = () => {
               <Section5 languageSkills={cardInfo.card_info.languages} />
             </>
           )}
+          <Section6 badges={cardInfo.badges ?? []} />
           {!cardInfo.card_info && cardInfo.user_info.is_self && (
             <div style={{ textAlign: 'center', marginTop: '20px' }}>
               <p>カード情報がまだありません。下のボタンから作成しましょう！</p>
@@ -73,7 +78,10 @@ const Card = () => {
       </div>
       {/* 名刺・QR（背景の暗幕もモーダル側で持つ） */}
       {showBusinessCard && (
-        <BusinessCardModal cardResponse={cardInfo} onClose={closeBusinessCard} />
+        <BusinessCardModal
+          cardResponse={cardInfo}
+          onClose={closeBusinessCard}
+        />
       )}
     </>
   );
