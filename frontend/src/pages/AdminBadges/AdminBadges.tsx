@@ -179,7 +179,20 @@ const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
     }
   };
 
-  const revokeBadge = async (badgeID: number, userID: number) => {
+  const revokeBadge = async (
+    badgeID: number,
+    userID: number,
+    badgeName: string,
+    userName: string,
+  ) => {
+    if (
+      !window.confirm(
+        `@${userName} への「${badgeName}」の付与を取り消します。よろしいですか？`,
+      )
+    ) {
+      return;
+    }
+
     setError(null);
     setMessage(null);
     try {
@@ -427,7 +440,12 @@ const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
                               className="badge-admin__text-button"
                               type="button"
                               onClick={() =>
-                                void revokeBadge(badge.id, recipient.user_id)
+                                void revokeBadge(
+                                  badge.id,
+                                  recipient.user_id,
+                                  badge.name,
+                                  recipient.user_name,
+                                )
                               }
                             >
                               取り消す
