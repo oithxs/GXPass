@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -15,6 +14,7 @@ import (
 	"github.com/kc3hack/2026_team7/model"
 	"github.com/kc3hack/2026_team7/service"
 	"github.com/skip2/go-qrcode"
+	"gorm.io/gorm"
 )
 
 // CardResponse はカードAPIのレスポンス
@@ -129,11 +129,13 @@ func HandleGetCard(c *gin.Context) {
 		Badges: []model.BadgeHistory{},
 	}
 
-	if cardFound && card.BadgesSnapshot != "" {
-		if err := json.Unmarshal([]byte(card.BadgesSnapshot), &resp.Badges); err != nil {
+	if cardFound {
+		badges, err := loadBadgeSnapshot(card.ID)
+		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "バッジ履歴の読み込みに失敗しました"})
 			return
 		}
+		resp.Badges = badges
 	}
 
 	if cardFound {
@@ -300,11 +302,6 @@ func UpdateUserCardData(user *model.User, accessToken string) error {
 	if err != nil {
 		return fmt.Errorf("バッジ履歴の取得に失敗しました: %w", err)
 	}
-	badgesSnapshot, err := json.Marshal(badges)
-	if err != nil {
-		return fmt.Errorf("バッジ履歴の保存準備に失敗しました: %w", err)
-	}
-
 	// カード情報をDBに保存（upsert）
 	var card model.UserCard
 	result := db.DB.Where("user_id = ?", user.ID).First(&card)
@@ -319,16 +316,18 @@ func UpdateUserCardData(user *model.User, accessToken string) error {
 	card.ActivityScore = activityScore
 	card.CharmScore = charmScore
 	card.LastUpdatedAt = time.Now()
-	card.BadgesSnapshot = string(badgesSnapshot)
 
-	if card.ID == 0 {
-		if err := db.DB.Create(&card).Error; err != nil {
-			return fmt.Errorf("カード情報の保存に失敗しました: %w", err)
+	if err := db.DB.Transaction(func(tx *gorm.DB) error {
+		if card.ID == 0 {
+			if err := tx.Create(&card).Error; err != nil {
+				return err
+			}
+		} else if err := tx.Save(&card).Error; err != nil {
+			return err
 		}
-	} else {
-		if err := db.DB.Save(&card).Error; err != nil {
-			return fmt.Errorf("カード情報の保存に失敗しました: %w", err)
-		}
+		return replaceBadgeSnapshot(tx, card.ID, badges)
+	}); err != nil {
+		return fmt.Errorf("カード情報の保存に失敗しました: %w", err)
 	}
 
 	// 既存の言語データを削除して再作成
@@ -353,11 +352,61 @@ func hasBadgeHistoryChanged(card model.UserCard) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	badgesSnapshot, err := json.Marshal(badges)
+	currentSnapshot, err := loadBadgeSnapshot(card.ID)
 	if err != nil {
 		return false, err
 	}
-	return string(badgesSnapshot) != card.BadgesSnapshot, nil
+	return !badgeHistoriesEqual(badges, currentSnapshot), nil
+}
+
+func badgeHistoriesEqual(first, second []model.BadgeHistory) bool {
+	if len(first) != len(second) {
+		return false
+	}
+	for i := range first {
+		if first[i].ID != second[i].ID ||
+			first[i].Name != second[i].Name ||
+			first[i].Description != second[i].Description ||
+			formatBadgeDate(first[i].Date) != formatBadgeDate(second[i].Date) ||
+			!first[i].GrantedAt.Equal(second[i].GrantedAt) {
+			return false
+		}
+	}
+	return true
+}
+
+func loadBadgeSnapshot(cardID uint) ([]model.BadgeHistory, error) {
+	var snapshots []model.CardBadgeSnapshot
+	if err := db.DB.Where("card_id = ?", cardID).Order("id ASC").Find(&snapshots).Error; err != nil {
+		return nil, err
+	}
+
+	badges := make([]model.BadgeHistory, 0, len(snapshots))
+	for _, snapshot := range snapshots {
+		badges = append(badges, model.BadgeHistory{
+			ID: snapshot.BadgeID, Name: snapshot.Name, Description: snapshot.Description,
+			Date: formatBadgeDate(snapshot.Date), GrantedAt: snapshot.GrantedAt,
+		})
+	}
+	return badges, nil
+}
+
+func replaceBadgeSnapshot(tx *gorm.DB, cardID uint, badges []model.BadgeHistory) error {
+	if err := tx.Where("card_id = ?", cardID).Delete(&model.CardBadgeSnapshot{}).Error; err != nil {
+		return err
+	}
+
+	snapshots := make([]model.CardBadgeSnapshot, 0, len(badges))
+	for _, badge := range badges {
+		snapshots = append(snapshots, model.CardBadgeSnapshot{
+			CardID: cardID, BadgeID: badge.ID, Name: badge.Name,
+			Description: badge.Description, Date: badge.Date, GrantedAt: badge.GrantedAt,
+		})
+	}
+	if len(snapshots) == 0 {
+		return nil
+	}
+	return tx.CreateInBatches(&snapshots, 100).Error
 }
 
 // HandleGetQR はユーザーのカードQRコードを生成する

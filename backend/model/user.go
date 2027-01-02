@@ -23,18 +23,28 @@ type User struct {
 
 // UserCard はスキルカード情報を保持するモデル
 type UserCard struct {
-	ID             uint           `gorm:"primaryKey" json:"id"`
-	UserID         uint           `gorm:"uniqueIndex" json:"user_id"`
-	User           User           `gorm:"foreignKey:UserID" json:"-"`
-	AliasTitle     string         `json:"alias_title"`      // 二つ名
-	TechnicalLevel int            `json:"technical_level"`  // 技術レベル (0-100)
-	RepoCount      int            `json:"repo_count"`       // リポジトリ数
-	TotalCharCount int64          `json:"total_char_count"` // 総文字数（バイト数）
-	ActivityScore  int            `json:"activity_score"`   // 活動指数 (0-100)
-	CharmScore     int            `json:"charm_score"`      // 魅力指数 (0-100)
-	LastUpdatedAt  time.Time      `json:"last_updated_at"`
-	Languages      []UserLanguage `gorm:"foreignKey:CardID" json:"languages"`
-	BadgesSnapshot string         `gorm:"type:text" json:"-"`
+	ID                       uint           `gorm:"primaryKey" json:"id"`
+	UserID                   uint           `gorm:"uniqueIndex" json:"user_id"`
+	User                     User           `gorm:"foreignKey:UserID" json:"-"`
+	AliasTitle               string         `json:"alias_title"`      // 二つ名
+	TechnicalLevel           int            `json:"technical_level"`  // 技術レベル (0-100)
+	RepoCount                int            `json:"repo_count"`       // リポジトリ数
+	TotalCharCount           int64          `json:"total_char_count"` // 総文字数（バイト数）
+	ActivityScore            int            `json:"activity_score"`   // 活動指数 (0-100)
+	CharmScore               int            `json:"charm_score"`      // 魅力指数 (0-100)
+	LastUpdatedAt            time.Time      `json:"last_updated_at"`
+	Languages                []UserLanguage `gorm:"foreignKey:CardID" json:"languages"`
+}
+
+// CardBadgeSnapshot はカード更新時点のバッジ情報を保持する
+type CardBadgeSnapshot struct {
+	ID          uint      `gorm:"primaryKey"`
+	CardID      uint      `gorm:"index;not null"`
+	BadgeID     uint      `gorm:"not null"`
+	Name        string    `gorm:"size:255;not null"`
+	Description string    `gorm:"type:text"`
+	Date        string    `gorm:"type:date"`
+	GrantedAt   time.Time `gorm:"not null"`
 }
 
 type BadgeHistory struct {

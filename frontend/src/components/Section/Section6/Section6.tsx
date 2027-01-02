@@ -36,19 +36,27 @@ const Section6 = ({ badges }: Section6Props) => {
               key={`${badge.id}-${badge.granted_at}`}
             >
               <h3>{badge.name}</h3>
-              <p className="badge-history-date">
-                {badge.date
-                  ? new Date(`${badge.date}T00:00:00`).toLocaleDateString(
-                      'ja-JP',
-                    )
-                  : '日付未設定'}
-              </p>
+              <BadgeDate date={badge.date} />
               {badge.description && <p>{badge.description}</p>}
             </article>
           ))}
         </div>
       </section>
     </BoxFrame>
+  );
+};
+
+const BadgeDate = ({ date }: { date: string }) => {
+  const parsedDate = date
+    ? new Date(`${date.slice(0, 10)}T00:00:00`)
+    : null;
+
+  return (
+    <p className="badge-history-date">
+      {parsedDate && !Number.isNaN(parsedDate.getTime())
+        ? parsedDate.toLocaleDateString('ja-JP')
+        : '日付未設定'}
+    </p>
   );
 };
 

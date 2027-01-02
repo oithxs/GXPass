@@ -1,7 +1,6 @@
 package db
 
 import (
-	"encoding/json"
 	"log"
 	"time"
 
@@ -47,6 +46,7 @@ func InitDB() {
 	if err := DB.AutoMigrate(
 		&model.User{},
 		&model.UserCard{},
+		&model.CardBadgeSnapshot{},
 		&model.UserLanguage{},
 		&model.AdminGroup{},
 		&model.AdminGroupMember{},
@@ -55,9 +55,6 @@ func InitDB() {
 	); err != nil {
 		log.Fatalf("AutoMigrateに失敗しました: %v", err)
 	}
-	if err := initializeBadgeSnapshots(); err != nil {
-		log.Fatalf("既存のバッジ履歴の初期化に失敗しました: %v", err)
-	}
 
 	sqlDB, err := DB.DB()
 	if driver == "sqlite" {
@@ -65,43 +62,4 @@ func InitDB() {
 	}
 
 	log.Printf("データベースの初期化が完了しました (ドライバ: %s)", driver)
-}
-
-func initializeBadgeSnapshots() error {
-	var cards []model.UserCard
-	if err := DB.Where("badges_snapshot IS NULL OR badges_snapshot = ''").Find(&cards).Error; err != nil {
-		return err
-	}
-
-	for _, card := range cards {
-		var assignments []model.BadgeAssignment
-		if err := DB.Joins("JOIN badge_slots ON badge_slots.id = badge_assignments.badge_slot_id").
-			Preload("BadgeSlot").
-			Where("badge_assignments.user_id = ? AND badge_assignments.revoked_at IS NULL", card.UserID).
-			Order("badge_slots.date DESC, badge_assignments.granted_at DESC").
-			Find(&assignments).Error; err != nil {
-			return err
-		}
-
-		badges := make([]model.BadgeHistory, 0, len(assignments))
-		for _, assignment := range assignments {
-			slot := assignment.BadgeSlot
-			badges = append(badges, model.BadgeHistory{
-				ID:          slot.ID,
-				Name:        slot.Name,
-				Description: slot.Description,
-				Date:        slot.Date,
-				GrantedAt:   assignment.GrantedAt,
-			})
-		}
-		snapshot, err := json.Marshal(badges)
-		if err != nil {
-			return err
-		}
-		if err := DB.Model(&card).Update("badges_snapshot", string(snapshot)).Error; err != nil {
-			return err
-		}
-	}
-
-	return nil
 }
