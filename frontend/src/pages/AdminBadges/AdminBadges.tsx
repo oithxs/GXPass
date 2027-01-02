@@ -31,6 +31,10 @@ type AdminBadgesProps = {
 };
 
 const MAX_USER_SUGGESTIONS = 8;
+const isNonPcDevice = () =>
+  /Android|iPhone|iPad|iPod|Mobile|Tablet|IEMobile|Opera Mini/i.test(
+    navigator.userAgent,
+  );
 
 const getToday = () => {
   const today = new Date();
@@ -50,7 +54,7 @@ const readError = async (response: Response) => {
   return `リクエストに失敗しました（${response.status}）`;
 };
 
-const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
+const AdminBadgesPage = ({ fetcher }: AdminBadgesProps) => {
   const request = fetcher ?? fetch;
   const [badges, setBadges] = useState<BadgeSlot[]>([]);
   const [users, setUsers] = useState<BadgeUser[]>([]);
@@ -552,6 +556,22 @@ const AdminBadges = ({ fetcher }: AdminBadgesProps) => {
       </div>
     </main>
   );
+};
+
+const AdminBadges = (props: AdminBadgesProps) => {
+  if (isNonPcDevice()) {
+    return (
+      <main className="badge-admin">
+        <div className="badge-admin__inner">
+          <p className="badge-admin__notice" role="status">
+            管理画面はPCからアクセスしてください。
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  return <AdminBadgesPage {...props} />;
 };
 
 export default AdminBadges;
